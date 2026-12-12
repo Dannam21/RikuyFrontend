@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import ForgotPassword from './pages/ForgotPassword'
 import HomeSetup from './pages/HomeSetup'
 import Dashboard from './pages/Dashboard'
 import FeverHelp from './pages/FeverHelp'
@@ -8,9 +9,25 @@ import Alerts from './pages/Alerts'
 import CommunityPanel from './pages/panel/CommunityPanel'
 import Profile, { type Usuario } from './pages/Profile'
 import Inspection from './pages/inspeccion/Inspection'
+import { useNavegacion } from './utils/navegacion'
+import { cerrarSesion, guardarSesion, leerSesion } from './utils/sesion'
 import type { AmbienteId, Hogar, Progreso } from './types'
 
-type Screen = 'login' | 'register' | 'setup' | 'home' | 'fever' | 'inspection' | 'flood' | 'alerts' | 'panel' | 'profile'
+type Screen =
+  | 'login'
+  | 'register'
+  | 'forgot'
+  | 'setup'
+  | 'home'
+  | 'fever'
+  | 'inspection'
+  | 'flood'
+  | 'alerts'
+  | 'panel'
+  | 'profile'
+
+/** Pantallas que se pueden ver sin iniciar sesión */
+const PUBLICAS: Screen[] = ['login', 'register', 'forgot', 'panel']
 
 const HOGAR_KEY = 'rikuy:hogar'
 const PROGRESO_KEY = 'rikuy:progreso'
@@ -37,30 +54,56 @@ function guardar(key: string, valor: unknown) {
 }
 
 export default function App() {
-  // Con #panel en la URL se abre directo el panel para promotores (útil en la demo)
-  const [screen, setScreen] = useState<Screen>(() =>
-    typeof window !== 'undefined' && window.location.hash === '#panel' ? 'panel' : 'login',
-  )
   const [usuario, setUsuarioState] = useState<Usuario>(() => leer<Usuario>(USUARIO_KEY) ?? { nombre: '', email: '' })
+  const [hogar, setHogar] = useState<Hogar | null>(() => leer<Hogar>(HOGAR_KEY))
+  const [progreso, setProgreso] = useState<Progreso>(() => leer<Progreso>(PROGRESO_KEY) ?? PROGRESO_VACIO)
+  const [conSesion, setConSesion] = useState(() => leerSesion() !== null)
+  const [ambienteInicial, setAmbienteInicial] = useState<AmbienteId | undefined>()
+  /** A dónde volver después de editar el hogar */
+  const [volverTras, setVolverTras] = useState<'home' | 'profile'>('home')
+  /** Correo escrito en el login, para la pantalla de recuperar contraseña */
+  const [emailOlvido, setEmailOlvido] = useState('')
+
   const nombre = usuario.nombre
   function setUsuario(u: Usuario) {
     guardar(USUARIO_KEY, u)
     setUsuarioState(u)
   }
-  /** A dónde volver después de editar el hogar */
-  const [volverA, setVolverA] = useState<'home' | 'profile'>('home')
+
+  // Corrige pantallas no permitidas: sin sesión → login; sin hogar → configurarlo
+  function permitida(s: Screen): Screen {
+    // Con la sesión iniciada no tiene sentido volver al login o al registro
+    if ((s === 'login' || s === 'register' || s === 'forgot') && leerSesion()) {
+      return leer<Hogar>(HOGAR_KEY) ? 'home' : 'setup'
+    }
+    if (PUBLICAS.includes(s)) return s
+    if (!leerSesion()) return 'login'
+    if (s !== 'setup' && !leer<Hogar>(HOGAR_KEY)) return 'setup'
+    return s
+  }
+
+  const { screen, ir, atras, volverA } = useNavegacion<Screen>(() => {
+    // Con #panel en la URL se abre directo el panel para promotores (útil en la demo)
+    if (window.location.hash === '#panel') return 'panel'
+    // Si hay una sesión guardada, entra directo
+    if (leerSesion()) return leer<Hogar>(HOGAR_KEY) ? 'home' : 'setup'
+    return 'login'
+  }, permitida)
+
   // También si se escribe #panel en la dirección con la app ya abierta
   useEffect(() => {
     const onHash = () => {
-      if (window.location.hash === '#panel') setScreen('panel')
+      if (window.location.hash === '#panel') ir('panel')
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
-  }, [])
+  }, [ir])
 
-  const [hogar, setHogar] = useState<Hogar | null>(() => leer<Hogar>(HOGAR_KEY))
-  const [progreso, setProgreso] = useState<Progreso>(() => leer<Progreso>(PROGRESO_KEY) ?? PROGRESO_VACIO)
-  const [ambienteInicial, setAmbienteInicial] = useState<AmbienteId | undefined>()
+  function salir() {
+    cerrarSesion()
+    setConSesion(false)
+    ir('login', { reemplazar: true })
+  }
 
   if (screen === 'register') {
     return (
@@ -70,29 +113,46 @@ export default function App() {
           // const cred = await createUserWithEmailAndPassword(auth, email, password)
           // await updateProfile(cred.user, { displayName: name })
           await new Promise((r) => setTimeout(r, 700))
-          console.log('Cuenta creada:', email)
           setUsuario({ nombre: name, email })
-          setVolverA('home')
-          setScreen('setup')
+          guardarSesion(email, true)
+          setConSesion(true)
+          setVolverTras('home')
+          // reemplazar: con "atrás" no se vuelve al formulario de una cuenta ya creada
+          ir('setup', { reemplazar: true })
         }}
-        onGoToLogin={() => setScreen('login')}
+        onGoToLogin={() => atras('login')}
       />
     )
   }
 
-  if (screen === 'setup') {
+  if (screen === 'forgot') {
+    return (
+      <ForgotPassword
+        emailInicial={emailOlvido}
+        onSend={async (email) => {
+          // TODO: Firebase → await sendPasswordResetEmail(auth, email)
+          await new Promise((r) => setTimeout(r, 900))
+          console.log('Enlace de recuperación solicitado para', email)
+        }}
+        onBack={() => atras('login')}
+      />
+    )
+  }
+
+  if (screen === 'setup' && conSesion) {
     return (
       <HomeSetup
         nombre={nombre}
         inicial={hogar}
-        onExit={hogar ? () => setScreen(volverA) : undefined}
-        textoFinal={volverA === 'profile' ? 'Volver a mi perfil' : 'Ir al inicio'}
+        onExit={hogar ? () => atras(volverTras) : undefined}
+        textoFinal={volverTras === 'profile' ? 'Volver a mi perfil' : 'Ir al inicio'}
         onComplete={(h) => {
           // TODO: guardar en Firestore, por ejemplo:
           // await setDoc(doc(db, 'hogares', user.uid), h)
           guardar(HOGAR_KEY, h)
           setHogar(h)
-          setScreen(volverA)
+          if (volverTras === 'profile') atras('profile')
+          else ir('home', { reemplazar: true })
         }}
       />
     )
@@ -109,7 +169,7 @@ export default function App() {
           guardar(PROGRESO_KEY, p)
           setProgreso(p)
         }}
-        onExit={() => setScreen('home')}
+        onExit={() => volverA('home')}
       />
     )
   }
@@ -117,10 +177,7 @@ export default function App() {
   if (screen === 'panel') {
     return (
       <CommunityPanel
-        onExit={() => {
-          if (window.location.hash === '#panel') history.replaceState(null, '', window.location.pathname)
-          setScreen('login')
-        }}
+        onExit={() => ir(conSesion && hogar ? 'home' : 'login', { reemplazar: true, url: window.location.pathname })}
       />
     )
   }
@@ -129,12 +186,12 @@ export default function App() {
     return (
       <Alerts
         distrito={hogar.distrito}
-        onBack={() => setScreen('home')}
+        onBack={() => atras('home')}
         onInspect={() => {
           setAmbienteInicial(undefined)
-          setScreen('inspection')
+          ir('inspection')
         }}
-        onFever={() => setScreen('fever')}
+        onFever={() => ir('fever')}
       />
     )
   }
@@ -148,13 +205,13 @@ export default function App() {
         onProgreso={() => {
           /* el modo inundación no cambia el estado de los ambientes */
         }}
-        onExit={() => setScreen('home')}
+        onExit={() => volverA('home')}
       />
     )
   }
 
   if (screen === 'fever' && hogar) {
-    return <FeverHelp distrito={hogar.distrito} onBack={() => setScreen('home')} />
+    return <FeverHelp distrito={hogar.distrito} onBack={() => atras('home')} />
   }
 
   if (screen === 'profile' && hogar) {
@@ -163,10 +220,10 @@ export default function App() {
         usuario={usuario}
         hogar={hogar}
         progreso={progreso}
-        onBack={() => setScreen('home')}
+        onBack={() => atras('home')}
         onEditHome={() => {
-          setVolverA('profile')
-          setScreen('setup')
+          setVolverTras('profile')
+          ir('setup')
         }}
         onResetProgress={() => {
           // TODO: reiniciar también en el backend
@@ -184,14 +241,14 @@ export default function App() {
           setHogar(null)
           setProgreso(PROGRESO_VACIO)
           setUsuarioState({ nombre: '', email: '' })
-          setScreen('login')
+          salir()
         }}
-        onLogout={() => setScreen('login')}
+        onLogout={salir}
       />
     )
   }
 
-  if (screen === 'home' && hogar) {
+  if (screen === 'home' && hogar && conSesion) {
     return (
       <Dashboard
         nombre={nombre}
@@ -199,38 +256,45 @@ export default function App() {
         progreso={progreso}
         onStartInspection={(ambiente) => {
           setAmbienteInicial(ambiente)
-          setScreen('inspection')
+          ir('inspection')
         }}
-        onFlooded={() => setScreen('flood')}
-        onFever={() => setScreen('fever')}
-        onAlerts={() => setScreen('alerts')}
+        onFlooded={() => ir('flood')}
+        onFever={() => ir('fever')}
+        onAlerts={() => ir('alerts')}
         onEditHome={() => {
-          setVolverA('home')
-          setScreen('setup')
+          setVolverTras('home')
+          ir('setup')
         }}
-        onProfile={() => setScreen('profile')}
-        onLogout={() => setScreen('login')}
+        onProfile={() => ir('profile')}
+        onLogout={salir}
       />
     )
   }
 
   return (
     <Login
-      onLogin={async ({ email }) => {
+      emailInicial={usuario.email}
+      onLogin={async ({ email, remember }) => {
         // TODO: Firebase
+        // await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence)
         // const cred = await signInWithEmailAndPassword(auth, email, password)
         // setUsuario({ nombre: cred.user.displayName ?? '', email })
         await new Promise((r) => setTimeout(r, 700))
         // Mientras no haya backend: si ya se registró en este navegador, usamos su nombre
         const mismo = usuario.email.toLowerCase() === email.toLowerCase()
         setUsuario({ nombre: mismo && usuario.nombre ? usuario.nombre : email.split('@')[0], email })
-        setVolverA('home')
-        // Si el hogar ya está configurado, va al inicio; si no, a configurarlo.
-        setScreen(hogar ? 'home' : 'setup')
+        guardarSesion(email, remember)
+        setConSesion(true)
+        setVolverTras('home')
+        // reemplazar: con "atrás" desde el inicio no se vuelve al login
+        ir(hogar ? 'home' : 'setup', { reemplazar: true })
       }}
-      onCreateAccount={() => setScreen('register')}
-      onForgotPassword={() => console.log('Recuperar contraseña')}
-      onOpenPanel={() => setScreen('panel')}
+      onCreateAccount={() => ir('register')}
+      onForgotPassword={(email) => {
+        setEmailOlvido(email)
+        ir('forgot')
+      }}
+      onOpenPanel={() => ir('panel')}
     />
   )
 }

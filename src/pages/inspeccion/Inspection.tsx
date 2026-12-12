@@ -25,6 +25,7 @@ import AnalysisStep from './AnalysisStep'
 import ActionPlanStep from './ActionPlanStep'
 import VerifyStep from './VerifyStep'
 import { marcarConHallazgos, marcarLimpio } from '../../utils/progreso'
+import { useAtrasInterno } from '../../utils/navegacion'
 import type { AmbienteId, EstadoAmbiente, Hogar, Progreso } from '../../types'
 import '../HomeSetup.css'
 import '../Dashboard.css'
@@ -100,6 +101,13 @@ export default function Inspection({
     else if (vista === 'foto') setVista('elegir')
     else onExit()
   }
+
+  // Botón atrás del celular: retrocede un paso del ciclo; al inicio o al final deja salir
+  useAtrasInterno(() => {
+    if (vista === 'elegir' || vista === 'fin') return false
+    volver()
+    return true
+  })
 
   async function onFoto(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]

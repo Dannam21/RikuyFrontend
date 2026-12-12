@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useAtrasInterno } from '../utils/navegacion'
 
 type ConfirmDialogProps = {
   open: boolean
@@ -29,6 +30,12 @@ export default function ConfirmDialog({
   useEffect(() => {
     onCancelRef.current = onCancel
   })
+
+  // Botón atrás del celular: cierra la ventana en vez de salir de la pantalla
+  useAtrasInterno(() => {
+    onCancelRef.current()
+    return true
+  }, open)
 
   useEffect(() => {
     if (!open) return

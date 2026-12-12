@@ -22,6 +22,7 @@ import { FUENTE_RIESGO } from '../data/distritos'
 import { MASCOTA } from '../data/mascotas'
 import { esAlertaActiva, obtenerAlerta } from '../services/alertas'
 import { DIAS_ENTRE_REVISIONES } from '../utils/recordatorios'
+import { useAtrasInterno } from '../utils/navegacion'
 import './Alerts.css'
 import type { AmbienteId, EstadoAmbiente, Hogar, NivelRiesgo, Progreso } from '../types'
 import './HomeSetup.css'
@@ -313,6 +314,12 @@ function UserMenu({
 }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+
+  // Botón atrás del celular: cierra el menú
+  useAtrasInterno(() => {
+    setOpen(false)
+    return true
+  }, open)
 
   useEffect(() => {
     if (!open) return

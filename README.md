@@ -51,6 +51,9 @@ docs/CONTRATO_PANEL.md         # Qué espera el frontend del backend (panel para
   pages/panel/ReportsChart.tsx # Gráfico de criaderos por semana
   pages/panel/Panel.css
   services/panel.ts            # Pide los datos del panel al backend (o modo demo)
+  pages/ForgotPassword.tsx     # Recuperar contraseña (pide el correo y confirma el envío)
+  utils/navegacion.ts          # Historial: el botón atrás del celular vuelve a la pantalla anterior
+  utils/sesion.ts              # Sesión recordada (Recordarme) o solo de esta pestaña
   pages/Profile.tsx            # Mi perfil: datos, hogar, avance, reiniciar y borrar datos
   pages/Profile.css
   components/ConfirmDialog.tsx # Ventana de confirmación accesible
@@ -232,3 +235,26 @@ Pendiente: probar en celulares reales (Android de gama baja y iPhone), con la c�
 - **Borrar mis datos de este dispositivo:** pide confirmación; borra hogar, avance, usuario y visitas
   del navegador.
 - El nombre y el correo se guardan en el navegador (`rikuy:usuario`) mientras no haya backend.
+
+## Navegación, sesión y recuperar contraseña
+
+**Botón atrás del celular** (`utils/navegacion.ts`): cada pantalla agrega una entrada al historial del
+navegador, así el gesto o botón atrás vuelve a la pantalla anterior en vez de salir de la app.
+- En la configuración del hogar y en el ciclo de inspección, "atrás" retrocede un paso.
+- Si hay una ventana de confirmación o el menú de usuario abierto, "atrás" los cierra.
+- Desde el Inicio, "atrás" sale de la app (es la pantalla principal).
+- Sin sesión, "atrás" no deja volver a pantallas privadas.
+- Al recargar la página se vuelve a la misma pantalla.
+Para que otra pantalla atienda "atrás" por su cuenta: `useAtrasInterno(() => { ...; return true })`.
+
+**Sesión** (`utils/sesion.ts`):
+- Con "Recordarme": la sesión queda guardada aunque se cierre el navegador.
+- Sin "Recordarme": sobrevive a recargar la página (por ejemplo, cuando Android recarga al volver de
+  la cámara), pero se cierra al cerrar la pestaña.
+- El login recuerda el último correo usado.
+Con Firebase se reemplaza por `setPersistence(...)` y `onAuthStateChanged` (marcado en `App.tsx`).
+
+**Recuperar contraseña** (`pages/ForgotPassword.tsx`): pide el correo (ya viene escrito si se puso en el
+login), muestra "Te enviamos un enlace" y permite reenviar después de 30 segundos. Por seguridad, el
+mensaje no confirma si el correo tiene cuenta. El envío real se conecta en `App.tsx` con
+`sendPasswordResetEmail(auth, email)` de Firebase.

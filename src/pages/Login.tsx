@@ -11,15 +11,18 @@ export type LoginData = {
 }
 
 type LoginProps = {
+  /** Correo recordado de la última vez */
+  emailInicial?: string
   onLogin: (data: LoginData) => Promise<void>
   onCreateAccount?: () => void
-  onForgotPassword?: () => void
+  /** Recibe el correo ya escrito, para no pedirlo de nuevo */
+  onForgotPassword?: (email: string) => void
   /** Acceso al panel para promotores de salud */
   onOpenPanel?: () => void
 }
 
-export default function Login({ onLogin, onCreateAccount, onForgotPassword, onOpenPanel }: LoginProps) {
-  const [email, setEmail] = useState('')
+export default function Login({ emailInicial = '', onLogin, onCreateAccount, onForgotPassword, onOpenPanel }: LoginProps) {
+  const [email, setEmail] = useState(emailInicial)
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(true)
   const [loading, setLoading] = useState(false)
@@ -84,7 +87,7 @@ export default function Login({ onLogin, onCreateAccount, onForgotPassword, onOp
             <span className="check__box" aria-hidden="true" />
             Recordarme
           </label>
-          <button type="button" className="link" onClick={onForgotPassword}>
+          <button type="button" className="link" onClick={() => onForgotPassword?.(email.trim())}>
             ¿Olvidaste tu contraseña?
           </button>
         </div>

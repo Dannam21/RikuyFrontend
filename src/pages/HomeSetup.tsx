@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAtrasInterno } from '../utils/navegacion'
 import {
   ArrowRight,
   Baby,
@@ -72,6 +73,13 @@ export default function HomeSetup({ nombre, inicial, onComplete, onExit, textoFi
     setPaso(n)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
+
+  // Botón atrás del celular: retrocede un paso; en el primer paso deja salir
+  useAtrasInterno(() => {
+    if (paso === 0) return false
+    ir(paso === 3 ? 2 : paso - 1)
+    return true
+  })
 
   function toggleAmbiente(id: AmbienteId) {
     setAmbientes((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))
