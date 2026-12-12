@@ -26,6 +26,9 @@ src/
   pages/Dashboard.tsx          # Inicio: riesgo, revisar mi casa, ambientes, racha, accesos
   pages/Dashboard.css
   data/ambientes.ts            # Catálogo de ambientes (nombre, pista, ícono)
+  pages/FeverHelp.tsx          # ¿Alguien tiene fiebre? (signos de alarma, mapa, Línea 113)
+  pages/FeverHelp.css
+  data/signosAlarma.ts         # Signos de alarma del Minsa y datos de la Línea 113
   components/Stepper.tsx       # Indicador de pasos
   components/MascotBubble.tsx  # Mascota con globo de diálogo
   components/DistrictPicker.tsx # Buscador de distritos (teclado y búsqueda sin tildes)
@@ -94,3 +97,12 @@ localStorage.setItem('rikuy:progreso', JSON.stringify({
   racha: 2,
 }))
 ```
+
+## ¿Alguien tiene fiebre?
+
+- Los signos de alarma están en `src/data/signosAlarma.ts`, tomados de las páginas del Minsa en gob.pe.
+  Revísenlos contra la norma técnica vigente antes de la demo.
+- El mapa usa Google Maps embebido (sin clave de API): muestra "establecimiento de salud" en el
+  distrito de la familia o, si comparte su ubicación, cerca de ella. Google decide qué lugares
+  aparecen; más adelante se puede usar el registro oficial de establecimientos (RENIPRESS).
+- La ubicación del navegador solo funciona en `https://` o en `localhost`.

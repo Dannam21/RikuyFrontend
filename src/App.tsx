@@ -3,9 +3,10 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import HomeSetup from './pages/HomeSetup'
 import Dashboard from './pages/Dashboard'
+import FeverHelp from './pages/FeverHelp'
 import type { Hogar, Progreso } from './types'
 
-type Screen = 'login' | 'register' | 'setup' | 'home'
+type Screen = 'login' | 'register' | 'setup' | 'home' | 'fever'
 
 const HOGAR_KEY = 'rikuy:hogar'
 const PROGRESO_KEY = 'rikuy:progreso'
@@ -69,6 +70,10 @@ export default function App() {
     )
   }
 
+  if (screen === 'fever' && hogar) {
+    return <FeverHelp distrito={hogar.distrito} onBack={() => setScreen('home')} />
+  }
+
   if (screen === 'home' && hogar) {
     return (
       <Dashboard
@@ -80,7 +85,7 @@ export default function App() {
           alert(`Próximamente: inspección${ambiente ? ` de ${ambiente}` : ''}`)
         }}
         onFlooded={() => alert('Próximamente: modo casa inundada')}
-        onFever={() => alert('Próximamente: signos de alarma y establecimiento más cercano')}
+        onFever={() => setScreen('fever')}
         onEditHome={() => setScreen('setup')}
         onLogout={() => setScreen('login')}
       />
