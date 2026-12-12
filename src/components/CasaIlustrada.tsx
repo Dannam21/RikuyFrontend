@@ -42,9 +42,12 @@ type CasaIlustradaProps = {
   estados: Partial<Record<AmbienteId, EstadoAmbiente>>
   pendientes: Partial<Record<AmbienteId, number>>
   onSelect: (id: AmbienteId) => void
+  /** Ambiente de la misión de hoy: se resalta con un borde y la etiqueta "HOY" */
+  destacado?: AmbienteId
 }
 
-export default function CasaIlustrada({ ambientes, estados, pendientes, onSelect }: CasaIlustradaProps) {
+export default function CasaIlustrada({ ambientes, estados, pendientes, onSelect, destacado }: CasaIlustradaProps) {
+  const zonaMision = destacado && ambientes.includes(destacado) ? ZONAS.find((z) => z.id === destacado) : undefined
   const todosLimpios = ambientes.length > 0 && ambientes.every((id) => estados[id] === 'limpio')
 
   function onKey(e: KeyboardEvent<SVGGElement>, id: AmbienteId) {
@@ -121,7 +124,7 @@ export default function CasaIlustrada({ ambientes, estados, pendientes, onSelect
               className={`casa__zona casa__zona--${estado}`}
               role="button"
               tabIndex={0}
-              aria-label={`${amb.nombre}: ${ESTADO_TEXTO[estado]}${estado === 'hallazgos' && n ? `, ${n} por corregir` : ''}. Tocar para revisar.`}
+              aria-label={`${amb.nombre}: ${ESTADO_TEXTO[estado]}${estado === 'hallazgos' && n ? `, ${n} por corregir` : ''}${z.id === zonaMision?.id ? '. Es tu misión de hoy' : ''}. Tocar para revisar.`}
               onClick={() => onSelect(z.id)}
               onKeyDown={(e) => onKey(e, z.id)}
             >
@@ -155,6 +158,26 @@ export default function CasaIlustrada({ ambientes, estados, pendientes, onSelect
         <rect x="114" y="100" width="182" height="4" fill="#9aa39a" />
         <rect x="114" y="180" width="182" height="4" fill="#9aa39a" />
         <rect x="114" y="260" width="182" height="4" fill="#9aa39a" />
+
+        {/* Misión de hoy: borde animado y etiqueta "HOY" */}
+        {zonaMision && (
+          <g className="casa__mision" aria-hidden="true">
+            <rect
+              className="casa__mision-borde"
+              x={zonaMision.x - 1}
+              y={zonaMision.y - 1}
+              width={zonaMision.w + 2}
+              height={zonaMision.h + 2}
+              rx="8"
+            />
+            <g transform={`translate(${zonaMision.x + 5}, ${zonaMision.y - 6})`}>
+              <rect className="casa__mision-pill" width="30" height="13" rx="6.5" />
+              <text className="casa__mision-texto" x="15" y="9.6" textAnchor="middle">
+                HOY
+              </text>
+            </g>
+          </g>
+        )}
 
         {/* Destellos cuando toda la casa está limpia */}
         {todosLimpios && (

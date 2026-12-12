@@ -24,6 +24,8 @@ src/
   pages/HomeSetup.tsx          # Configuración del hogar (3 pasos + confirmación)
   pages/HomeSetup.css
   components/CasaIlustrada.tsx # Casa en corte (SVG) que se pinta según el estado de cada ambiente
+  utils/mision.ts              # Reglas de "Rikuy te guía": elige la misión de hoy
+  services/mision.ts           # Gemma (vía backend) solo redacta el mensaje; si falla, texto de las reglas
   pages/Dashboard.tsx          # Inicio: riesgo, revisar mi casa, ambientes, racha, accesos
   pages/Dashboard.css
   data/ambientes.ts            # Catálogo de ambientes (nombre, pista, ícono)
@@ -269,3 +271,17 @@ cochera, patio y jardín.
 - Tocar un ambiente abre su revisión. Los ambientes que la familia no tiene se ven apagados y no se pueden tocar.
 - Cuando toda la casa está limpia, se marca el borde y aparecen destellos.
 - Es accesible: cada ambiente es un botón con su nombre y estado para lectores de pantalla y teclado.
+
+## Rikuy te guía: tu misión de hoy
+
+La tarjeta principal del Inicio ya no es un panel: la mascota propone **una sola acción concreta**
+según el hogar, el riesgo de la zona, la temporada y lo pendiente. Ejemplo:
+"Hoy revisa la azotea. En temporada de lluvias, los tanques destapados y los fierros con agua son de los criaderos más comunes. Te toma 3 minutos."
+
+- **Reglas** (`src/utils/mision.ts`), en este orden: corregir hallazgos → revisar el ambiente que falta con más riesgo
+  (la temporada de lluvias, de diciembre a abril, sube lo que está al aire libre) → repaso si ya toca según el riesgo → hábito de 1 minuto.
+- **¿Por qué esta misión?** muestra las razones de la decisión (temporada, riesgo, casos en aumento, niños o adultos mayores en casa).
+- El ambiente de la misión se marca en la casa ilustrada con un borde animado y la etiqueta **HOY**.
+- Los hábitos se marcan con "Ya lo hice" y la app lo recuerda durante ese día (`rikuy:mision`).
+- **Gemma**: si se define `VITE_MISION_URL`, el backend redacta el mensaje (ver `docs/CONTRATO_MISION.md`).
+  Las reglas siguen decidiendo la acción. El frontend descarta textos largos, con enlaces o que mencionen medicamentos.
