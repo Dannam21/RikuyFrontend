@@ -405,6 +405,96 @@
   width: calc(100% + 32px);
 }
 
+
+/* ---------- Botón atrás ---------- */
+.back-btn {
+  position: absolute;
+  top: 24px;
+  left: 18px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--verde-texto);
+  box-shadow: 0 6px 18px rgba(31, 111, 48, 0.14);
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.2s;
+}
+.back-btn:hover {
+  box-shadow: 0 8px 22px rgba(31, 111, 48, 0.22);
+}
+.back-btn:active {
+  transform: scale(0.95);
+}
+.back-btn:focus-visible {
+  outline: 3px solid rgba(140, 198, 63, 0.6);
+  outline-offset: 3px;
+}
+.back-btn svg {
+  width: 26px;
+  height: 26px;
+}
+/* deja espacio para el botón junto al logo */
+.back-btn ~ .login__logo {
+  padding-left: 44px;
+}
+
+/* ---------- Campo inválido ---------- */
+.field--invalid {
+  border-color: #f2a3a3;
+  background: #fff7f7;
+}
+.field--invalid .field__icon {
+  color: #d64545;
+}
+
+/* ---------- Tarjeta compacta (registro) ---------- */
+.login__card--compact {
+  gap: 12px;
+}
+.login__card--compact .field {
+  height: 54px;
+}
+
+/* ---------- Reglas de la contraseña ---------- */
+.rules {
+  list-style: none;
+  margin: 0;
+  padding: 0 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #7a807b;
+}
+.rules li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: color 0.2s;
+}
+.rules svg {
+  width: 20px;
+  height: 20px;
+  color: #b9c8b6;
+}
+.rules__ok {
+  color: var(--verde-texto);
+}
+.rules .rules__ok svg {
+  color: #fff;
+  fill: var(--verde);
+}
+
+.divider .link {
+  font-size: 1.02rem;
+}
+
 /* Utilidades */
 .sr-only {
   position: absolute;
@@ -535,6 +625,22 @@
   }
   .login__card-title {
     display: block;
+  }
+
+  .back-btn {
+    top: 44px;
+    left: auto;
+    right: 56px;
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    box-shadow: none;
+  }
+  .back-btn:hover {
+    background: rgba(255, 255, 255, 0.26);
+    box-shadow: none;
+  }
+  .back-btn ~ .login__logo {
+    padding-left: 0;
   }
 
   .login__shield {
