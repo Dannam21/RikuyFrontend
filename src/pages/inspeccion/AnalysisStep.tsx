@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, ArrowRight, CircleHelp, Droplets, RefreshCw, ScanSearch, ShieldCheck, Sparkles } from 'lucide-react'
+import ConfirmDialog from '../../components/ConfirmDialog'
 import MascotBubble from '../../components/MascotBubble'
 import { MASCOTA } from '../../data/mascotas'
 import {
@@ -45,6 +46,8 @@ export default function AnalysisStep({ foto, ambiente, onRetakePhoto, onNext, on
   const analizadaRef = useRef<string | null>(previo ? foto.base64 : null)
   const [pasoCarga, setPasoCarga] = useState(0)
   const [activo, setActivo] = useState<string | null>(null)
+  /** Pide confirmar antes de dar el ambiente por limpio: la IA puede no haber visto todo */
+  const [confirmarLimpio, setConfirmarLimpio] = useState(false)
   const pedidoRef = useRef(0)
 
   const analizar = useCallback(async () => {
@@ -223,7 +226,7 @@ export default function AnalysisStep({ foto, ambiente, onRetakePhoto, onNext, on
             <button type="button" className="btn btn--outline" onClick={onRetakePhoto}>
               <RefreshCw aria-hidden="true" /> Otra foto
             </button>
-            <button type="button" className="btn btn--primary" onClick={onClean}>
+            <button type="button" className="btn btn--primary" onClick={() => setConfirmarLimpio(true)}>
               Marcar como limpio <ArrowRight className="btn__arrow" aria-hidden="true" />
             </button>
           </>
@@ -233,6 +236,27 @@ export default function AnalysisStep({ foto, ambiente, onRetakePhoto, onNext, on
           </button>
         )}
       </div>
+
+      <ConfirmDialog
+        open={confirmarLimpio}
+        titulo="¿Seguro que está limpio?"
+        confirmar="Sí, está limpio"
+        cancelar="Revisar otra vez"
+        onConfirm={() => {
+          setConfirmarLimpio(false)
+          onClean()
+        }}
+        onCancel={() => setConfirmarLimpio(false)}
+      >
+        <p>
+          Es por la seguridad de tu familia: la IA solo revisa lo que se ve en la foto y{' '}
+          <b>puede pasar por alto un criadero</b>.
+        </p>
+        <ul className="insp-consent">
+          <li>Mira dentro de baldes, bidones, floreros y platos de macetas.</li>
+          <li>Revisa sumideros, canaletas y rincones que no salieron en la foto.</li>
+        </ul>
+      </ConfirmDialog>
     </div>
   )
 }

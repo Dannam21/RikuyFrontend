@@ -3,6 +3,9 @@ import { ArrowRight, Lock, Mail, UserPlus, Loader2 } from 'lucide-react'
 import AuthLayout from '../components/AuthLayout'
 import { Field, PasswordField } from '../components/Field'
 import { EMAIL_RE } from '../utils/validation'
+import ServerStatus from '../components/ServerStatus'
+import { useServidor } from '../hooks/useServidor'
+import { mensajeDeError } from '../utils/errores'
 
 export type LoginData = {
   email: string
@@ -19,9 +22,20 @@ type LoginProps = {
   onForgotPassword?: (email: string) => void
   /** Acceso al panel para promotores de salud */
   onOpenPanel?: () => void
+  /** Aviso para mostrar arriba del formulario (por ejemplo, sesión vencida) */
+  aviso?: string | null
 }
 
-export default function Login({ emailInicial = '', onLogin, onCreateAccount, onForgotPassword, onOpenPanel }: LoginProps) {
+
+export default function Login({
+  emailInicial = '',
+  onLogin,
+  onCreateAccount,
+  onForgotPassword,
+  onOpenPanel,
+  aviso,
+}: LoginProps) {
+  const servidor = useServidor()
   const [email, setEmail] = useState(emailInicial)
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(true)
@@ -46,8 +60,8 @@ export default function Login({ emailInicial = '', onLogin, onCreateAccount, onF
     try {
       setLoading(true)
       await onLogin({ email: email.trim(), password, remember })
-    } catch {
-      setError('No pudimos iniciar sesión. Revisa tus datos e inténtalo otra vez.')
+    } catch (e) {
+      setError(mensajeDeError(e, 'No pudimos iniciar sesión. Revisa tus datos e inténtalo otra vez.'))
     } finally {
       setLoading(false)
     }
@@ -92,6 +106,12 @@ export default function Login({ emailInicial = '', onLogin, onCreateAccount, onF
           </button>
         </div>
 
+        {aviso && !error && (
+          <p className="login__error" role="status">
+            {aviso}
+          </p>
+        )}
+
         {error && (
           <p className="login__error" role="alert">
             {error}
@@ -117,6 +137,8 @@ export default function Login({ emailInicial = '', onLogin, onCreateAccount, onF
         <button type="button" className="btn btn--outline" onClick={onCreateAccount}>
           <UserPlus aria-hidden="true" /> Crear una cuenta
         </button>
+
+        <ServerStatus info={servidor.info} onRetry={servidor.reintentar} />
 
         {onOpenPanel && (
           <button type="button" className="link login__promoter" onClick={onOpenPanel}>

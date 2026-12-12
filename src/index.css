@@ -38,3 +38,12 @@ button,
 input {
   font: inherit;
 }
+
+/* Mientras Firebase revisa si hay una sesión guardada */
+.app-cargando {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  color: var(--verde-texto);
+  font-weight: 800;
+}

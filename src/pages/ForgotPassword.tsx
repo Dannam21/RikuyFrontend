@@ -3,6 +3,7 @@ import { ArrowLeft, Loader2, Mail, MailCheck, Send } from 'lucide-react'
 import AuthLayout from '../components/AuthLayout'
 import { Field } from '../components/Field'
 import { EMAIL_RE } from '../utils/validation'
+import { mensajeDeError } from '../utils/errores'
 
 const ESPERA_SEGUNDOS = 30
 
@@ -35,8 +36,8 @@ export default function ForgotPassword({ emailInicial = '', onSend, onBack }: Fo
       await onSend(destino)
       setEnviadoA(destino)
       setEspera(ESPERA_SEGUNDOS)
-    } catch {
-      setError('No pudimos enviar el correo. Revisa tu conexión e inténtalo otra vez.')
+    } catch (e) {
+      setError(mensajeDeError(e, 'No pudimos enviar el correo. Revisa tu conexión e inténtalo otra vez.'))
     } finally {
       setEnviando(false)
     }

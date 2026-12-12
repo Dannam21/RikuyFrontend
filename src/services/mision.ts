@@ -20,7 +20,7 @@ export const MODO_MISION: 'backend' | 'reglas' = MISION_URL ? 'backend' : 'regla
 export type MensajeMision = { texto: string; redactadoPor: 'reglas' | 'gemma' }
 
 // La app nunca recomienda medicamentos: si el texto los menciona, se descarta
-const PROHIBIDO = /medicament|pastilla|paracetamol|ibuprofeno|aspirina|antibi[oó]tic|dosis|jarabe/i
+export const PROHIBIDO = /medicament|pastilla|paracetamol|ibuprofeno|aspirina|antibi[oó]tic|dosis|jarabe/i
 
 /** Acepta el texto del modelo solo si es corto, en texto plano y sin medicamentos. */
 export function validarTexto(data: unknown): string | null {

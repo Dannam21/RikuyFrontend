@@ -1253,3 +1253,128 @@
 .done__stat--bug svg {
   color: #2e9e44;
 }
+
+/* Aviso cuando la inspección no se pudo registrar en el servidor */
+.insp__aviso {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #fff4e0;
+  color: #7a4d00;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+/* Aviso de consentimiento */
+.insp-consent {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  line-height: 1.45;
+}
+.insp-consent li + li {
+  margin-top: 4px;
+}
+.insp-consent__version {
+  margin: 10px 0 0;
+  font-size: 0.8rem;
+  color: var(--gris-texto);
+}
+
+/* ---------- Tres formas de revisar: foto, en vivo, galería ---------- */
+.modos {
+  display: grid;
+  gap: 12px;
+}
+.modo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 18px 20px;
+  border: 2px solid var(--gris-borde);
+  border-radius: var(--radio);
+  background: #fff;
+  color: var(--verde-texto);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: var(--sombra-suave);
+  transition: border-color 0.2s, background 0.2s, transform 0.15s;
+}
+.modo:hover {
+  border-color: var(--lima);
+  background: #f6fbf1;
+}
+.modo:active {
+  transform: scale(0.99);
+}
+.modo:focus-visible {
+  outline: 3px solid rgba(140, 198, 63, 0.6);
+  outline-offset: 3px;
+}
+.modo__icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 14px;
+  border-radius: 50%;
+  background: var(--verde);
+  color: #fff;
+  box-sizing: content-box;
+  box-shadow: 0 8px 18px rgba(46, 158, 68, 0.28);
+}
+.modo__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.modo__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.08rem;
+  font-weight: 900;
+}
+.modo__hint {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--gris-texto);
+}
+/* En vivo: la opción destacada */
+.modo--live {
+  border-color: #b9d9a0;
+  background: linear-gradient(135deg, #f1f9e8, #e3f2d3);
+}
+.modo--live .modo__icon {
+  background: linear-gradient(135deg, var(--verde), var(--verde-oscuro));
+}
+.modo__badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--amarillo);
+  color: var(--marron);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+@media (min-width: 960px) {
+  .modos {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    grid-auto-flow: column;
+  }
+  .modo {
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: 26px 18px;
+    text-align: center;
+  }
+  .modo__text {
+    align-items: center;
+  }
+  .modo__title {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 4px;
+  }
+}

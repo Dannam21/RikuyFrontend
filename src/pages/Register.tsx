@@ -3,6 +3,7 @@ import { ArrowRight, Lock, Mail, User, Loader2, CheckCircle2, Circle } from 'luc
 import AuthLayout from '../components/AuthLayout'
 import { Field, PasswordField } from '../components/Field'
 import { EMAIL_RE, MIN_PASSWORD } from '../utils/validation'
+import { mensajeDeError } from '../utils/errores'
 
 export type RegisterData = {
   name: string
@@ -40,8 +41,8 @@ export default function Register({ onRegister, onGoToLogin }: RegisterProps) {
     try {
       setLoading(true)
       await onRegister({ name: name.trim(), email: email.trim(), password })
-    } catch {
-      setError('No pudimos crear tu cuenta. Es posible que el correo ya esté registrado.')
+    } catch (e) {
+      setError(mensajeDeError(e, 'No pudimos crear tu cuenta. Es posible que el correo ya esté registrado.'))
     } finally {
       setLoading(false)
     }

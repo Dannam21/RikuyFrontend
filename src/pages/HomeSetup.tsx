@@ -47,7 +47,8 @@ const PASOS = ['Distrito', 'Tu hogar', 'Ambientes']
 type HomeSetupProps = {
   nombre: string
   /** Datos ya guardados, para editar el hogar */
-  inicial?: Hogar | null
+  /** Datos para rellenar (el hogar guardado, o lo que vino del servidor sin distrito) */
+  inicial?: Partial<Hogar> | null
   onComplete: (hogar: Hogar) => void
   onExit?: () => void
   /** Texto del botón final (por defecto "Ir al inicio") */

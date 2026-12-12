@@ -365,3 +365,61 @@
     display: none;
   }
 }
+
+/* Privacidad (permisos guardados en el servidor) */
+.pf-perm {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.pf-perm__icon {
+  width: 22px;
+  height: 22px;
+  color: var(--verde);
+  flex: none;
+}
+.pf-perm__body {
+  flex: 1;
+  min-width: 0;
+}
+.pf-perm__name {
+  margin: 0;
+  font-weight: 800;
+  color: var(--verde-texto);
+}
+.pf-perm__state {
+  margin: 2px 0 0;
+  font-size: 0.88rem;
+  color: var(--gris-texto);
+}
+.pf-perm__btn {
+  min-width: 96px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--verde);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--verde-texto);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pf-perm__btn:disabled {
+  opacity: 0.6;
+}
+.pf-perm__btn:focus-visible {
+  outline: 3px solid var(--verde);
+  outline-offset: 2px;
+}
+.pf-perm__note {
+  margin: 10px 0 0;
+  font-size: 0.85rem;
+  color: var(--gris-texto);
+  line-height: 1.4;
+}
+.pf-perm__error {
+  margin: 8px 0 0;
+  color: #b3261e;
+  font-weight: 700;
+}

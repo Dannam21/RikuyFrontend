@@ -301,3 +301,27 @@ Contadores reales que crecen con el uso y una galería antes/después:
   almacenamiento, se quitan primero las fotos más antiguas y los contadores se conservan.
 - "Borrar fotos de la galería" quita las fotos sin tocar los contadores. "Borrar mis datos" (perfil) borra todo.
 - TODO backend: subir las fotos a Cloud Storage y los contadores a Firestore.
+
+## Conexión con el backend (v0.3.0)
+
+El frontend se conecta al backend FastAPI y a **Firebase Authentication**: cuentas reales, perfil, casa y
+ambientes en el servidor, consentimiento para analizar fotos y registro de inspecciones.
+Sin configuración de Firebase sigue en **modo demo**. Detalle completo: [docs/CONEXION_BACKEND.md](docs/CONEXION_BACKEND.md).
+
+1. Copia `.env.example` como `.env` y completa la configuración de la app web de Firebase
+   (el mismo proyecto que usa el backend).
+2. Levanta el backend (`python -m app`, puerto 8000).
+3. `npm install` y `npm run dev` → http://localhost:3000
+
+En desarrollo, Vite reenvía `/api`, `/health` y `/ready` al backend, así que no hay problemas de CORS.
+
+## Escaneo en vivo (Gemini Live)
+
+Desde el Inicio (**Escaneo en vivo**) o desde la inspección guiada. La persona recorre un ambiente con la cámara;
+se envía 1 imagen por segundo a Gemini Live y Rikuy avisa por voz y texto cada posible criadero.
+Al terminar, un resumen con cada hallazgo y su acción, y el botón para corregir y verificar con foto.
+
+- Credencial: token efímero del backend (`POST /api/live/session`, ver [docs/CONTRATO_LIVE.md](docs/CONTRATO_LIVE.md)).
+- Solo para probar en local: `VITE_GEMINI_DEV_API_KEY` en `.env` (funciona con `npm run dev`; la compilación se niega).
+- Sin ninguna de las dos: modo demo.
+- La cámara necesita HTTPS o `localhost`.

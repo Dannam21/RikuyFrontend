@@ -12,6 +12,7 @@ import {
   Flame,
   House,
   RefreshCw,
+  ScanEye,
   Sparkles,
 } from 'lucide-react'
 import DotStepper from '../../components/DotStepper'
@@ -20,7 +21,7 @@ import { AMBIENTE_POR_ID, type IconType } from '../../data/ambientes'
 import { ZONAS_INUNDACION } from '../../data/inundacion'
 import type { ModoInspeccion } from '../../data/acciones'
 import { MASCOTA } from '../../data/mascotas'
-import { prepararFoto, type FotoPreparada } from '../../utils/foto'
+import { fotogramaDeVideo, prepararFoto, type FotoPreparada } from '../../utils/foto'
 import type { ResultadoAnalisis } from '../../services/analisis'
 import AnalysisStep from './AnalysisStep'
 import ActionPlanStep from './ActionPlanStep'
@@ -28,6 +29,8 @@ import VerifyStep from './VerifyStep'
 import { marcarConHallazgos, marcarLimpio } from '../../utils/progreso'
 import { leerImpacto, registrarCorreccion } from '../../utils/impacto'
 import { useAtrasInterno } from '../../utils/navegacion'
+import { useInspeccionServidor } from '../../hooks/useInspeccionServidor'
+import ConfirmDialog from '../../components/ConfirmDialog'
 import type { AmbienteId, EstadoAmbiente, Hogar, Progreso } from '../../types'
 import '../HomeSetup.css'
 import '../Dashboard.css'
@@ -56,6 +59,8 @@ type InspectionProps = {
   /** Guarda el progreso actualizado (estado de ambientes, última revisión, racha) */
   onProgreso: (p: Progreso) => void
   onExit: () => void
+  /** Abre el escaneo en vivo para este ambiente */
+  onLive?: (ambiente: AmbienteId) => void
 }
 
 export default function Inspection({
@@ -65,6 +70,7 @@ export default function Inspection({
   ambienteInicial,
   onProgreso,
   onExit,
+  onLive,
 }: InspectionProps) {
   const esInundacion = modo === 'inundacion'
   const zonas: Zona[] = esInundacion ? ZONAS_INUNDACION : hogar.ambientes.map((id) => AMBIENTE_POR_ID[id])
@@ -80,6 +86,9 @@ export default function Inspection({
   const [error, setError] = useState<string | null>(null)
   const [resultado, setResultado] = useState<ResultadoAnalisis | null>(null)
   const [hechas, setHechas] = useState<string[]>([])
+  /** Aviso cuando la inspección no se pudo registrar en el servidor */
+  const [avisoServidor, setAvisoServidor] = useState<string | null>(null)
+  const servidor = useInspeccionServidor()
 
   const camaraRef = useRef<HTMLInputElement>(null)
   const galeriaRef = useRef<HTMLInputElement>(null)
@@ -117,12 +126,18 @@ export default function Inspection({
     if (!file) return
     setError(null)
     setProcesando(true)
+    const esVideo = file.type.startsWith('video/')
     try {
-      setFoto(await prepararFoto(file))
+      // De un video se toma un fotograma: el análisis trabaja con fotos
+      setFoto(await prepararFoto(esVideo ? await fotogramaDeVideo(file) : file))
       setResultado(null) // foto nueva: hay que analizarla de nuevo
       setHechas([])
     } catch {
-      setError('No pudimos leer esa imagen. Intenta con otra foto.')
+      setError(
+        esVideo
+          ? 'No pudimos leer ese video. Intenta con otro o sube una foto.'
+          : 'No pudimos leer esa imagen. Intenta con otra foto.',
+      )
     } finally {
       setProcesando(false)
     }
@@ -130,6 +145,7 @@ export default function Inspection({
 
   function cambiarAmbiente(id: string) {
     if (id !== ambiente) {
+      servidor.reiniciar()
       setFoto(null)
       setResultado(null)
       setHechas([])
@@ -170,6 +186,7 @@ export default function Inspection({
   function terminarLimpio() {
     if (esInundacion) setZonasListas((z) => (z.includes(ambiente) ? z : [...z, ambiente]))
     else onProgreso(marcarLimpio(progreso, ambiente as AmbienteId))
+    servidor.terminar()
     setVista('fin')
   }
 
@@ -178,11 +195,35 @@ export default function Inspection({
     const cantidad =
       resultado?.hallazgos.filter((h) => h.estado !== 'incierto').length || resultado?.hallazgos.length || 1
     if (!esInundacion) onProgreso(marcarConHallazgos(progreso, ambiente as AmbienteId, cantidad))
+    servidor.terminar()
     onExit()
+  }
+
+  /**
+   * "Analizar con IA": con cuenta real, primero se pide la autorización y se registra
+   * la inspección en el servidor. Si el servidor falla, se sigue en el dispositivo.
+   */
+  async function analizar() {
+    setError(null)
+    setAvisoServidor(null)
+    if (servidor.activo) {
+      setProcesando(true)
+      const r = await servidor.preparar(esInundacion ? null : (ambiente as AmbienteId))
+      setProcesando(false)
+      if (r.tipo === 'rechazado') {
+        setError('Sin tu autorización no podemos analizar la foto con IA. Puedes autorizarlo cuando quieras.')
+        return
+      }
+      if (r.tipo === 'sin-servidor') {
+        setAvisoServidor(`No pudimos registrar la inspección en el servidor (${r.mensaje}). Seguimos en tu dispositivo.`)
+      }
+    }
+    setVista('analisis')
   }
 
   /** Empieza de nuevo con otro ambiente */
   function revisarOtro(id: string) {
+    servidor.reiniciar()
     setFoto(null)
     setResultado(null)
     setHechas([])
@@ -217,6 +258,12 @@ export default function Inspection({
         </header>
 
         <DotStepper labels={PASOS} current={paso} />
+
+        {avisoServidor && (
+          <p className="insp__aviso" role="status">
+            {avisoServidor}
+          </p>
+        )}
 
         {/* ---------- 1a. Elegir ambiente ---------- */}
         {vista === 'elegir' && (
@@ -315,39 +362,55 @@ export default function Inspection({
               hidden
               onChange={onFoto}
             />
-            <input ref={galeriaRef} type="file" accept="image/*" hidden onChange={onFoto} />
+            <input ref={galeriaRef} type="file" accept="image/*,video/*" hidden onChange={onFoto} />
 
             {!foto ? (
-              <button
-                type="button"
-                className="shot shot--empty"
-                onClick={() => camaraRef.current?.click()}
-                disabled={procesando}
-              >
-                <span className="shot__corners" aria-hidden="true" />
-                {procesando ? (
+              procesando ? (
+                <div className="shot shot--empty" role="status">
+                  <span className="shot__corners" aria-hidden="true" />
                   <Loader2 className="shot__icon spin" aria-hidden="true" />
-                ) : (
-                  <Camera className="shot__icon" aria-hidden="true" />
-                )}
-                <span className="shot__title">
-                  {procesando
-                    ? 'Preparando foto…'
-                    : esInundacion
-                      ? `Toma una foto: ${amb.nombre.toLowerCase()}`
-                      : `Toma una foto de tu ${amb.nombre.toLowerCase()}`}
-                </span>
-                <span className="shot__hint">Toca aquí para abrir la cámara</span>
-              </button>
+                  <span className="shot__title">Preparando tu imagen…</span>
+                </div>
+              ) : (
+                <div className="modos" role="group" aria-label={`¿Cómo quieres revisar tu ${amb.nombre.toLowerCase()}?`}>
+                  <button type="button" className="modo" onClick={() => camaraRef.current?.click()}>
+                    <Camera className="modo__icon" aria-hidden="true" />
+                    <span className="modo__text">
+                      <span className="modo__title">Tomar foto</span>
+                      <span className="modo__hint">Abre la cámara y fotografía la zona</span>
+                    </span>
+                  </button>
+
+                  {onLive && !esInundacion && (
+                    <button
+                      type="button"
+                      className="modo modo--live"
+                      onClick={() => onLive(ambiente as AmbienteId)}
+                    >
+                      <ScanEye className="modo__icon" aria-hidden="true" />
+                      <span className="modo__text">
+                        <span className="modo__title">
+                          En vivo con Rikuy <span className="modo__badge">IA</span>
+                        </span>
+                        <span className="modo__hint">Recorre con la cámara y Rikuy captura los criaderos por ti</span>
+                      </span>
+                    </button>
+                  )}
+
+                  <button type="button" className="modo" onClick={() => galeriaRef.current?.click()}>
+                    <ImagePlus className="modo__icon" aria-hidden="true" />
+                    <span className="modo__text">
+                      <span className="modo__title">Subir fotos o videos</span>
+                      <span className="modo__hint">Elige algo que ya tengas en tu galería</span>
+                    </span>
+                  </button>
+                </div>
+              )
             ) : (
               <figure className="shot shot--photo">
                 <img src={foto.url} alt={`Foto de ${amb.nombre}`} />
                 <span className="shot__corners" aria-hidden="true" />
-                <button
-                  type="button"
-                  className="shot__retake"
-                  onClick={() => camaraRef.current?.click()}
-                >
+                <button type="button" className="shot__retake" onClick={() => setFoto(null)}>
                   <RefreshCw aria-hidden="true" /> Cambiar foto
                 </button>
               </figure>
@@ -361,15 +424,6 @@ export default function Inspection({
 
             {!foto && (
               <>
-                <button
-                  type="button"
-                  className="btn btn--outline"
-                  onClick={() => galeriaRef.current?.click()}
-                  disabled={procesando}
-                >
-                  <ImagePlus aria-hidden="true" /> Subir desde la galería
-                </button>
-
                 <section className="tips" aria-labelledby="tips-title">
                   <p className="tips__title" id="tips-title">
                     <Lightbulb aria-hidden="true" /> Para una buena foto
@@ -396,7 +450,7 @@ export default function Inspection({
                 type="button"
                 className="btn btn--primary"
                 disabled={!foto || procesando}
-                onClick={() => setVista('analisis')}
+                onClick={analizar}
               >
                 <Sparkles aria-hidden="true" /> Analizar con IA
               </button>
@@ -466,6 +520,25 @@ export default function Inspection({
           />
         )}
       </div>
+      <ConfirmDialog
+        open={!!servidor.pedido}
+        titulo="¿Autorizas el análisis de tus fotos?"
+        confirmar="Sí, autorizo"
+        cancelar="Ahora no"
+        onConfirm={() => servidor.pedido?.responder(true)}
+        onCancel={() => servidor.pedido?.responder(false)}
+      >
+        <p>
+          Rikuy analiza la foto con inteligencia artificial <b>solo para encontrar recipientes</b> que puedan criar
+          zancudos y darte un plan de acción.
+        </p>
+        <ul className="insp-consent">
+          <li>La foto se procesa de forma temporal y <b>no se guarda en el servidor</b>.</li>
+          <li>Fotografía objetos: evita personas, rostros y documentos.</li>
+          <li>Puedes retirar tu autorización cuando quieras en Mi perfil.</li>
+        </ul>
+        <p className="insp-consent__version">Aviso de privacidad, versión {servidor.pedido?.version}</p>
+      </ConfirmDialog>
     </main>
   )
 }

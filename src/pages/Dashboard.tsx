@@ -12,6 +12,7 @@ import {
   Info,
   LogOut,
   MapPin,
+  ScanEye,
   Settings,
   Sparkles,
   Thermometer,
@@ -47,7 +48,12 @@ type DashboardProps = {
   onEditHome: () => void
   onProfile: () => void
   onImpact: () => void
+  /** Escaneo en vivo con la cámara (Gemini Live) */
+  onLive: () => void
   onLogout: () => void
+  /** Aviso de sincronización con el servidor */
+  aviso?: string | null
+  onCloseAviso?: () => void
 }
 
 export default function Dashboard({
@@ -61,7 +67,10 @@ export default function Dashboard({
   onEditHome,
   onProfile,
   onImpact,
+  onLive,
   onLogout,
+  aviso,
+  onCloseAviso,
 }: DashboardProps) {
   // Se lee al entrar al inicio (al volver de una inspección ya trae lo nuevo)
   const [impacto] = useState(leerImpacto)
@@ -107,6 +116,17 @@ export default function Dashboard({
       <div className="login__blob login__blob--top" aria-hidden="true" />
 
       <div className="dash__wrap">
+        {aviso && (
+          <p className="dash__sync" role="status">
+            <span>{aviso}</span>
+            {onCloseAviso && (
+              <button type="button" onClick={onCloseAviso} aria-label="Cerrar aviso">
+                ×
+              </button>
+            )}
+          </p>
+        )}
+
         {/* Encabezado */}
         <header className="dash__header">
           <Logo className="dash__logo" />
@@ -216,6 +236,17 @@ export default function Dashboard({
             />
 
             <div className="quick">
+              <button type="button" className="quick__btn quick__btn--live" onClick={onLive}>
+                <span className="quick__icon">
+                  <ScanEye aria-hidden="true" />
+                </span>
+                <span className="quick__text">
+                  <strong>Escaneo en vivo</strong>
+                  <span>Rikuy mira con tu cámara</span>
+                </span>
+                <ChevronRight className="quick__chev" aria-hidden="true" />
+              </button>
+
               <button type="button" className="quick__btn quick__btn--rain" onClick={onFlooded}>
                 <span className="quick__icon">
                   <CloudRain aria-hidden="true" />

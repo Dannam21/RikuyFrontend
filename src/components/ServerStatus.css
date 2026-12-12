@@ -1,0 +1,78 @@
+.server {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  margin-top: 2px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--gris-texto);
+}
+.server__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #a7b0a6;
+  flex: none;
+}
+.server--conectado .server__dot {
+  background: var(--verde);
+  box-shadow: 0 0 0 4px rgba(46, 158, 68, 0.18);
+}
+.server--conectado .server__text {
+  color: var(--verde-texto);
+}
+.server--conectando .server__dot {
+  animation: server-latido 1s ease-in-out infinite;
+}
+.server--sin-conexion .server__dot,
+.server--sin-config .server__dot {
+  background: #e08a00;
+}
+.server--sin-conexion .server__text,
+.server--sin-config .server__text {
+  color: #8a5200;
+}
+.server__retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--verde);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.server__retry svg {
+  width: 16px;
+  height: 16px;
+}
+.server__retry:focus-visible {
+  outline: 3px solid var(--verde);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+@keyframes server-latido {
+  50% { opacity: 0.3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .server--conectando .server__dot { animation: none; }
+}
+
+.server-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.server__demo {
+  margin: 0;
+  color: var(--gris-texto);
+  font-size: 0.8rem;
+  text-align: center;
+}

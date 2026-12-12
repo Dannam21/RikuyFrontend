@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import ForgotPassword from './pages/ForgotPassword'
@@ -9,10 +9,22 @@ import Alerts from './pages/Alerts'
 import CommunityPanel from './pages/panel/CommunityPanel'
 import Profile, { type Usuario } from './pages/Profile'
 import Impact from './pages/Impact'
+import LiveScan from './pages/LiveScan'
 import { borrarImpacto } from './utils/impacto'
 import Inspection from './pages/inspeccion/Inspection'
 import { useNavegacion } from './utils/navegacion'
 import { cerrarSesion, guardarSesion, leerSesion } from './utils/sesion'
+import { EVENTO_SESION_INVALIDA } from './services/api'
+import {
+  CONECTADO,
+  crearCuenta,
+  enviarRecuperacion,
+  esperarUsuario,
+  iniciarSesion,
+  salirDeFirebase,
+  usuarioActual,
+} from './services/firebase'
+import { archivarHogarRemoto, borrarRemoto, entrarAlServidor, leerRemoto, sincronizarHogar } from './utils/servidor'
 import type { AmbienteId, Hogar, Progreso } from './types'
 
 type Screen =
@@ -28,6 +40,7 @@ type Screen =
   | 'panel'
   | 'profile'
   | 'impacto'
+  | 'live'
 
 /** Pantallas que se pueden ver sin iniciar sesión */
 const PUBLICAS: Screen[] = ['login', 'register', 'forgot', 'panel']
@@ -36,6 +49,8 @@ const HOGAR_KEY = 'rikuy:hogar'
 const PROGRESO_KEY = 'rikuy:progreso'
 const USUARIO_KEY = 'rikuy:usuario'
 const VISITAS_KEY = 'rikuy:visitas'
+/** Datos de la casa que pertenecen a una cuenta (se borran si entra otra cuenta en este dispositivo) */
+const CLAVES_DEL_HOGAR = [HOGAR_KEY, PROGRESO_KEY, VISITAS_KEY, 'rikuy:mision']
 
 const PROGRESO_VACIO: Progreso = { estados: {}, pendientes: {}, ultimaRevision: null, racha: 0 }
 
@@ -70,8 +85,17 @@ export default function App() {
   const [ambienteInicial, setAmbienteInicial] = useState<AmbienteId | undefined>()
   /** A dónde volver después de editar el hogar */
   const [volverTras, setVolverTras] = useState<'home' | 'profile'>('home')
+  /** Casa guardada en el servidor sin distrito en este dispositivo: se usa para rellenar la configuración */
+  const [hogarServidor, setHogarServidor] = useState<{ ambientes: AmbienteId[]; personas: number | null } | null>(null)
   /** Correo escrito en el login, para la pantalla de recuperar contraseña */
   const [emailOlvido, setEmailOlvido] = useState('')
+
+  /** Con Firebase: se espera a saber si hay una sesión guardada antes de mostrar nada */
+  const [authLista, setAuthLista] = useState(!CONECTADO)
+  /** Aviso para mostrar en el login (por ejemplo, sesión vencida) */
+  const [avisoLogin, setAvisoLogin] = useState<string | null>(null)
+  /** Cambios del hogar que no llegaron al servidor */
+  const [avisoSync, setAvisoSync] = useState<string | null>(null)
 
   const nombre = usuario.nombre
   function setUsuario(u: Usuario) {
@@ -108,19 +132,138 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [ir])
 
-  function salir() {
+  const salir = useCallback(() => {
+    void salirDeFirebase()
     cerrarSesion()
     setConSesion(false)
     ir('login', { reemplazar: true })
+  }, [ir])
+
+  // Firebase: ¿sigue la sesión guardada? Si no, vuelve al login
+  useEffect(() => {
+    if (!CONECTADO) return
+    let vigente = true
+    void esperarUsuario().then((u) => {
+      if (!vigente) return
+      if (!u && leerSesion()) {
+        cerrarSesion()
+        setConSesion(false)
+        ir('login', { reemplazar: true })
+      }
+      setAuthLista(true)
+    })
+    return () => {
+      vigente = false
+    }
+  }, [ir])
+
+  // El backend avisó que el token ya no vale: cerrar sesión
+  useEffect(() => {
+    const alInvalidar = () => {
+      setAvisoLogin('Tu sesión terminó. Vuelve a iniciar sesión.')
+      salir()
+    }
+    window.addEventListener(EVENTO_SESION_INVALIDA, alInvalidar)
+    return () => window.removeEventListener(EVENTO_SESION_INVALIDA, alInvalidar)
+  }, [salir])
+
+  /** Sube el hogar al servidor; si falla, queda pendiente y se reintenta después */
+  const subirHogar = useCallback(async (h: Hogar) => {
+    const u = usuarioActual()
+    if (!CONECTADO || !u) return
+    try {
+      await sincronizarHogar(u.uid, h)
+      setAvisoSync(null)
+    } catch (e) {
+      setAvisoSync(
+        `No pudimos guardar tu casa en el servidor (${e instanceof Error ? e.message : 'error'}). Lo intentaremos otra vez.`,
+      )
+    }
+  }, [])
+
+  // Reintenta subir cambios pendientes al abrir la app y al recuperar internet.
+  // También sube la casa que solo existe en el dispositivo (p. ej. creada cuando el servidor no respondía):
+  // sincronizarHogar busca primero una vivienda existente, así que no crea duplicados.
+  useEffect(() => {
+    if (!CONECTADO || !authLista || !conSesion || !hogar) return
+    const reintentar = () => {
+      const r = leerRemoto()
+      const u = usuarioActual()
+      if (!u) return
+      if (!r || r.uid !== u.uid || !r.homeId || r.pendiente) void subirHogar(hogar)
+    }
+    reintentar()
+    window.addEventListener('online', reintentar)
+    return () => window.removeEventListener('online', reintentar)
+  }, [authLista, conSesion, hogar, subirHogar])
+
+  /**
+   * Después de iniciar sesión o crear la cuenta en Firebase: perfil y casa desde el servidor.
+   * Si el servidor no responde, se entra igual con los datos del dispositivo.
+   */
+  async function entrarConServidor(uid: string, email: string, nombrePreferido: string, recordar: boolean) {
+    let nombreFinal = nombrePreferido
+    let hogarFinal = hogar
+    try {
+      const d = await entrarAlServidor(uid, nombrePreferido)
+      nombreFinal = d.nombre
+      if (d.otroUsuario) {
+        // Los datos guardados eran de otra cuenta: no se mezclan
+        for (const k of CLAVES_DEL_HOGAR) {
+          try {
+            localStorage.removeItem(k)
+          } catch {
+            /* sin almacenamiento */
+          }
+        }
+        borrarImpacto()
+        hogarFinal = null
+        setProgreso(PROGRESO_VACIO)
+      }
+      if (d.hogar && hogarFinal && !leerRemoto()?.pendiente) {
+        // El servidor manda en ambientes y tamaño; el distrito sigue en el dispositivo
+        hogarFinal = { ...hogarFinal, ambientes: d.hogar.ambientes, personas: d.hogar.personas ?? hogarFinal.personas }
+        guardar(HOGAR_KEY, hogarFinal)
+      }
+      if (!hogarFinal) {
+        try {
+          localStorage.removeItem(HOGAR_KEY)
+        } catch {
+          /* sin almacenamiento */
+        }
+      }
+      setHogar(hogarFinal)
+      setHogarServidor(d.hogar && !hogarFinal ? d.hogar : null)
+    } catch (e) {
+      setAvisoSync(
+        `Entraste, pero no pudimos conectar con el servidor (${e instanceof Error ? e.message : 'error'}). Tus datos se guardan en este dispositivo.`,
+      )
+    }
+    setUsuario({ nombre: nombreFinal, email })
+    guardarSesion(email, recordar)
+    setConSesion(true)
+    setVolverTras('home')
+    ir(hogarFinal ? 'home' : 'setup', { reemplazar: true })
+  }
+
+  if (!authLista) {
+    return (
+      <main className="app-cargando" aria-busy="true">
+        <p>Cargando Rikuy…</p>
+      </main>
+    )
   }
 
   if (screen === 'register') {
     return (
       <Register
-        onRegister={async ({ name, email }) => {
-          // TODO: Firebase
-          // const cred = await createUserWithEmailAndPassword(auth, email, password)
-          // await updateProfile(cred.user, { displayName: name })
+        onRegister={async ({ name, email, password }) => {
+          if (CONECTADO) {
+            const u = await crearCuenta(name, email, password)
+            await entrarConServidor(u.uid, email, name, true)
+            return
+          }
+          // Modo demo: la cuenta queda solo en este dispositivo
           await new Promise((r) => setTimeout(r, 700))
           setUsuario({ nombre: name, email })
           guardarSesion(email, true)
@@ -139,9 +282,9 @@ export default function App() {
       <ForgotPassword
         emailInicial={emailOlvido}
         onSend={async (email) => {
-          // TODO: Firebase → await sendPasswordResetEmail(auth, email)
+          if (CONECTADO) return enviarRecuperacion(email)
+          // Modo demo: no se envía ningún correo
           await new Promise((r) => setTimeout(r, 900))
-          console.log('Enlace de recuperación solicitado para', email)
         }}
         onBack={() => atras('login')}
       />
@@ -152,14 +295,15 @@ export default function App() {
     return (
       <HomeSetup
         nombre={nombre}
-        inicial={hogar}
+        inicial={hogar ?? (hogarServidor ? { ambientes: hogarServidor.ambientes, personas: hogarServidor.personas ?? undefined } : null)}
         onExit={hogar ? () => atras(volverTras) : undefined}
         textoFinal={volverTras === 'profile' ? 'Volver a mi perfil' : 'Ir al inicio'}
         onComplete={(h) => {
-          // TODO: guardar en Firestore, por ejemplo:
-          // await setDoc(doc(db, 'hogares', user.uid), h)
           guardar(HOGAR_KEY, h)
           setHogar(h)
+          setHogarServidor(null)
+          // Se sube al servidor en segundo plano (si falla, queda pendiente)
+          void subirHogar(h)
           if (volverTras === 'profile') atras('profile')
           else ir('home', { reemplazar: true })
         }}
@@ -179,6 +323,10 @@ export default function App() {
           setProgreso(p)
         }}
         onExit={() => volverA('home')}
+        onLive={(a) => {
+          setAmbienteInicial(a)
+          ir('live', { reemplazar: true })
+        }}
       />
     )
   }
@@ -239,8 +387,12 @@ export default function App() {
           guardar(PROGRESO_KEY, PROGRESO_VACIO)
           setProgreso(PROGRESO_VACIO)
         }}
-        onDeleteData={() => {
-          for (const k of [HOGAR_KEY, PROGRESO_KEY, USUARIO_KEY, VISITAS_KEY]) {
+        conectado={CONECTADO}
+        onDeleteData={async () => {
+          // En el servidor: archiva la vivienda (el backend todavía no borra la cuenta)
+          if (CONECTADO) await archivarHogarRemoto().catch(() => {})
+          else borrarRemoto()
+          for (const k of [...CLAVES_DEL_HOGAR, USUARIO_KEY]) {
             try {
               localStorage.removeItem(k)
             } catch {
@@ -254,6 +406,25 @@ export default function App() {
           salir()
         }}
         onLogout={salir}
+      />
+    )
+  }
+
+  if (screen === 'live' && hogar) {
+    return (
+      <LiveScan
+        hogar={hogar}
+        progreso={progreso}
+        ambienteInicial={ambienteInicial}
+        onProgreso={(p) => {
+          guardar(PROGRESO_KEY, p)
+          setProgreso(p)
+        }}
+        onInspect={(ambiente) => {
+          setAmbienteInicial(ambiente)
+          ir('inspection', { reemplazar: true })
+        }}
+        onExit={() => volverA('home')}
       />
     )
   }
@@ -291,7 +462,13 @@ export default function App() {
         }}
         onProfile={() => ir('profile')}
         onImpact={() => ir('impacto')}
+        onLive={() => {
+          setAmbienteInicial(undefined)
+          ir('live')
+        }}
         onLogout={salir}
+        aviso={avisoSync}
+        onCloseAviso={() => setAvisoSync(null)}
       />
     )
   }
@@ -299,11 +476,15 @@ export default function App() {
   return (
     <Login
       emailInicial={usuario.email}
-      onLogin={async ({ email, remember }) => {
-        // TODO: Firebase
-        // await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence)
-        // const cred = await signInWithEmailAndPassword(auth, email, password)
-        // setUsuario({ nombre: cred.user.displayName ?? '', email })
+      aviso={avisoLogin}
+      onLogin={async ({ email, password, remember }) => {
+        setAvisoLogin(null)
+        if (CONECTADO) {
+          const u = await iniciarSesion(email, password, remember)
+          await entrarConServidor(u.uid, email, u.displayName || nombreDesdeCorreo(email), remember)
+          return
+        }
+        // Modo demo: sin servidor, cualquier correo y contraseña válidos entran
         await new Promise((r) => setTimeout(r, 700))
         // Mientras no haya backend: si ya se registró en este navegador, usamos su nombre
         const mismo = usuario.email.toLowerCase() === email.toLowerCase()

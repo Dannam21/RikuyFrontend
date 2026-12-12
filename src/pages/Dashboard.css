@@ -950,3 +950,44 @@
 @media (prefers-reduced-motion: reduce) {
   .impacto__hoy { animation: none; }
 }
+
+/* ---------- Aviso de sincronización con el servidor ---------- */
+.dash__sync {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 10px 8px 10px 14px;
+  border-radius: 14px;
+  background: #fff4e0;
+  color: #7a4d00;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.dash__sync span {
+  flex: 1;
+  padding-top: 2px;
+}
+.dash__sync button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -8px 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.dash__sync button:focus-visible {
+  outline: 3px solid #e08a00;
+}
+
+/* Escaneo en vivo */
+.quick__btn--live .quick__icon {
+  background: #e7f6e3;
+  color: #1f6f30;
+}

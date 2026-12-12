@@ -15,6 +15,7 @@ import {
   Users,
 } from 'lucide-react'
 import ConfirmDialog from '../components/ConfirmDialog'
+import Privacidad from '../components/Privacidad'
 import { AMBIENTE_POR_ID } from '../data/ambientes'
 import { MASCOTA } from '../data/mascotas'
 import { textoFrecuencia } from '../utils/recordatorios'
@@ -37,6 +38,8 @@ type ProfileProps = {
   onResetProgress: () => void
   onDeleteData: () => void
   onLogout: () => void
+  /** Cuenta real (Firebase + backend): muestra los permisos de privacidad */
+  conectado?: boolean
 }
 
 type Dialogo = 'reiniciar' | 'borrar' | null
@@ -50,6 +53,7 @@ export default function Profile({
   onResetProgress,
   onDeleteData,
   onLogout,
+  conectado = false,
 }: ProfileProps) {
   const [dialogo, setDialogo] = useState<Dialogo>(null)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -206,6 +210,8 @@ export default function Profile({
             </button>
           </section>
 
+          {conectado && <Privacidad />}
+
           {/* Cuenta */}
           <section className="pf-card pf-account" aria-labelledby="pf-cuenta">
             <h2 id="pf-cuenta" className="pf-card__title">
@@ -218,8 +224,12 @@ export default function Profile({
             <button type="button" className="pf-row pf-row--danger" onClick={() => setDialogo('borrar')}>
               <Trash2 aria-hidden="true" />
               <span>
-                Borrar mis datos de este dispositivo
-                <small>Hogar, avance y visitas guardadas en este navegador</small>
+                {conectado ? 'Borrar mi casa y mis datos' : 'Borrar mis datos de este dispositivo'}
+                <small>
+                  {conectado
+                    ? 'Archiva tu casa en el servidor y borra lo guardado en este navegador'
+                    : 'Hogar, avance y visitas guardadas en este navegador'}
+                </small>
               </span>
             </button>
           </section>
@@ -246,7 +256,7 @@ export default function Profile({
 
       <ConfirmDialog
         open={dialogo === 'borrar'}
-        titulo="¿Borrar tus datos de este dispositivo?"
+        titulo={conectado ? '¿Borrar tu casa y tus datos?' : '¿Borrar tus datos de este dispositivo?'}
         confirmar="Sí, borrar"
         peligro
         onCancel={() => setDialogo(null)}
@@ -256,8 +266,9 @@ export default function Profile({
         }}
       >
         <p>
-          Se borrarán tu hogar, tu avance, tus fotos de antes y después y tus visitas guardadas en este navegador. Tendrás que configurar tu hogar
-          otra vez. No se puede deshacer.
+          Se borrarán tu hogar, tu avance, tus fotos de antes y después y tus visitas guardadas en este navegador.
+          {conectado && ' Tu casa también se archivará en el servidor; tu cuenta sigue activa.'} Tendrás que configurar
+          tu hogar otra vez. No se puede deshacer.
         </p>
       </ConfirmDialog>
     </main>
