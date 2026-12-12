@@ -186,7 +186,7 @@ export default function Inspection({
   function terminarLimpio() {
     if (esInundacion) setZonasListas((z) => (z.includes(ambiente) ? z : [...z, ambiente]))
     else onProgreso(marcarLimpio(progreso, ambiente as AmbienteId))
-    servidor.terminar()
+    servidor.terminar('clean')
     setVista('fin')
   }
 
@@ -195,7 +195,7 @@ export default function Inspection({
     const cantidad =
       resultado?.hallazgos.filter((h) => h.estado !== 'incierto').length || resultado?.hallazgos.length || 1
     if (!esInundacion) onProgreso(marcarConHallazgos(progreso, ambiente as AmbienteId, cantidad))
-    servidor.terminar()
+    servidor.terminar('pending_actions')
     onExit()
   }
 
@@ -469,6 +469,7 @@ export default function Inspection({
             onRetakePhoto={() => setVista('foto')}
             onClean={terminarLimpio}
             contexto={esInundacion ? 'inundacion' : 'inspeccion'}
+            inspeccionId={servidor.idActual()}
             onNext={(r) => {
               setResultado(r)
               setVista('plan')
@@ -496,6 +497,7 @@ export default function Inspection({
             ambiente={amb.nombre}
             onBackToPlan={() => setVista('plan')}
             onConfirmado={terminarCorregido}
+            inspeccionId={servidor.idActual()}
           />
         )}
 

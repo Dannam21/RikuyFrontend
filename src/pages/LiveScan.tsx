@@ -237,7 +237,7 @@ export default function LiveScan({ hogar, progreso, ambienteInicial, onProgreso,
     const criaderos = hallazgos.filter((h) => h.estado !== 'sin_riesgo').length
     if (criaderos > 0) onProgreso(marcarConHallazgos(progreso, ambiente, criaderos))
     else onProgreso(marcarLimpio(progreso, ambiente))
-    servidor.terminar()
+    servidor.terminar(criaderos > 0 ? 'pending_actions' : 'clean')
     if (ir === 'corregir') onInspect(ambiente)
     else onExit()
   }

@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import MascotBubble from '../../components/MascotBubble'
 import { MASCOTA } from '../../data/mascotas'
-import { analizarFoto, nombreModelo, type ResultadoAnalisis } from '../../services/analisis'
+import { nombreModelo, verificarCorreccion, type ResultadoAnalisis } from '../../services/analisis'
 import { prepararFoto, type FotoPreparada } from '../../utils/foto'
 
 type VerifyStepProps = {
@@ -24,6 +24,8 @@ type VerifyStepProps = {
   onBackToPlan: () => void
   /** El ambiente quedó limpio. Recibe la foto del "después" para la galería de impacto. */
   onConfirmado: (despues: FotoPreparada | null) => void
+  /** Inspección abierta en el servidor: si existe, Gemini compara el antes y el después */
+  inspeccionId?: string | null
 }
 
 type Estado =
@@ -32,7 +34,7 @@ type Estado =
   | { tipo: 'error' }
   | { tipo: 'listo'; resultado: ResultadoAnalisis }
 
-export default function VerifyStep({ fotoAntes, ambiente, onBackToPlan, onConfirmado }: VerifyStepProps) {
+export default function VerifyStep({ fotoAntes, ambiente, onBackToPlan, onConfirmado, inspeccionId }: VerifyStepProps) {
   const [despues, setDespues] = useState<FotoPreparada | null>(null)
   const [estado, setEstado] = useState<Estado>({ tipo: 'captura' })
   const [procesando, setProcesando] = useState(false)
@@ -66,7 +68,7 @@ export default function VerifyStep({ fotoAntes, ambiente, onBackToPlan, onConfir
     if (!despues) return
     setEstado({ tipo: 'analizando' })
     try {
-      const resultado = await analizarFoto(despues.base64, ambiente, 'verificacion')
+      const resultado = await verificarCorreccion(fotoAntes.base64, despues.base64, ambiente, inspeccionId)
       setEstado({ tipo: 'listo', resultado })
     } catch (e) {
       console.error(e)

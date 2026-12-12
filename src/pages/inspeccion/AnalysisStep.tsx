@@ -12,6 +12,7 @@ import {
   type ResultadoAnalisis,
 } from '../../services/analisis'
 import type { FotoPreparada } from '../../utils/foto'
+import { mensajeDeError } from '../../utils/errores'
 
 const ESTADO: Record<EstadoHallazgo, { label: string; icon: typeof Droplets }> = {
   con_agua: { label: 'Con agua visible', icon: Droplets },
@@ -33,6 +34,8 @@ type AnalysisStepProps = {
   /** Se llama cuando termina el análisis (para guardarlo) */
   onResult?: (resultado: ResultadoAnalisis) => void
   contexto?: Contexto
+  /** Inspección abierta en el servidor: si existe, la foto la analiza Gemini en el backend */
+  inspeccionId?: string | null
 }
 
 type Estado =
@@ -40,7 +43,7 @@ type Estado =
   | { tipo: 'error'; mensaje: string }
   | { tipo: 'listo'; resultado: ResultadoAnalisis }
 
-export default function AnalysisStep({ foto, ambiente, onRetakePhoto, onNext, onClean, previo, onResult, contexto = 'inspeccion' }: AnalysisStepProps) {
+export default function AnalysisStep({ foto, ambiente, onRetakePhoto, onNext, onClean, previo, onResult, contexto = 'inspeccion', inspeccionId }: AnalysisStepProps) {
   const [estado, setEstado] = useState<Estado>(previo ? { tipo: 'listo', resultado: previo } : { tipo: 'cargando' })
   /** Foto ya analizada (evita llamar dos veces al modelo, también en modo estricto de React) */
   const analizadaRef = useRef<string | null>(previo ? foto.base64 : null)
@@ -55,7 +58,7 @@ export default function AnalysisStep({ foto, ambiente, onRetakePhoto, onNext, on
     setEstado({ tipo: 'cargando' })
     setPasoCarga(0)
     try {
-      const resultado = await analizarFoto(foto.base64, ambiente, contexto)
+      const resultado = await analizarFoto(foto.base64, ambiente, contexto, inspeccionId)
       if (pedido === pedidoRef.current) {
         setEstado({ tipo: 'listo', resultado })
         onResult?.(resultado)
@@ -63,9 +66,12 @@ export default function AnalysisStep({ foto, ambiente, onRetakePhoto, onNext, on
     } catch (e) {
       console.error(e)
       if (pedido === pedidoRef.current)
-        setEstado({ tipo: 'error', mensaje: 'No pudimos analizar la foto. Revisa tu conexión e inténtalo otra vez.' })
+        setEstado({
+          tipo: 'error',
+          mensaje: mensajeDeError(e, 'No pudimos analizar la foto. Revisa tu conexión e inténtalo otra vez.'),
+        })
     }
-  }, [foto.base64, ambiente, onResult, contexto])
+  }, [foto.base64, ambiente, onResult, contexto, inspeccionId])
 
   useEffect(() => {
     if (analizadaRef.current === foto.base64) return

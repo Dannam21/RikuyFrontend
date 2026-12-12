@@ -101,7 +101,11 @@ export async function abrirSesionLive(cred: Credencial | null, ambiente: string,
   if (!cred) return sesionDemo(ambiente, ev)
 
   const { GoogleGenAI, Modality, Type } = await import('@google/genai')
-  const ai = new GoogleGenAI({ apiKey: cred.clave, httpOptions: { apiVersion: 'v1beta' } })
+  // Los tokens efímeros del backend solo funcionan con la API v1alpha (lo exige el SDK de Gemini)
+  const ai = new GoogleGenAI({
+    apiKey: cred.clave,
+    httpOptions: { apiVersion: cred.tipo === 'token' ? 'v1alpha' : 'v1beta' },
+  })
 
   let abierta = true
   let textoTurno = ''

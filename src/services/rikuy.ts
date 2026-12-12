@@ -110,6 +110,36 @@ export const iniciarInspeccion = (id: string) =>
   api<InspeccionApi>(`/api/inspections/${id}/start`, { ...P, metodo: 'POST', cuerpo: {} })
 export const cancelarInspeccion = (id: string, keepalive = false) =>
   api<InspeccionApi>(`/api/inspections/${id}/cancel`, { ...P, metodo: 'POST', cuerpo: {}, keepalive })
+export type ResultadoInspeccionApi = 'clean' | 'pending_actions'
+export const completarInspeccion = (id: string, result?: ResultadoInspeccionApi) =>
+  api<InspeccionApi>(`/api/inspections/${id}/complete`, { ...P, metodo: 'POST', cuerpo: result ? { result } : {} })
+
+// ---------- Análisis de fotos con Gemini (el backend guarda solo el reporte, nunca la imagen) ----------
+export type HallazgoApi = {
+  id: string
+  object: string
+  status: 'with_water' | 'uncovered' | 'uncertain'
+  explanation: string
+  box?: number[] | null
+}
+export type AnalisisApi = { findings: HallazgoApi[]; summary: string; model: string; ai_generated: boolean }
+export type VerificacionApi = AnalisisApi & { result: 'corrected' | 'not_corrected' | 'needs_review' }
+/** El modelo puede tardar (hasta 90 s por intento y 1 reintento en el backend): se espera hasta 200 s */
+const MS_ANALISIS = 200000
+export const analizarEnServidor = (id: string, image_base64: string, context: 'inspection' | 'flood') =>
+  api<AnalisisApi>(`/api/inspections/${id}/analyze`, {
+    ...P,
+    metodo: 'POST',
+    cuerpo: { image_base64, mime_type: 'image/jpeg', context },
+    ms: MS_ANALISIS,
+  })
+export const verificarEnServidor = (id: string, before_image_base64: string, after_image_base64: string) =>
+  api<VerificacionApi>(`/api/inspections/${id}/verify`, {
+    ...P,
+    metodo: 'POST',
+    cuerpo: { before_image_base64, after_image_base64, mime_type: 'image/jpeg' },
+    ms: MS_ANALISIS,
+  })
 
 // ---------- Escaneo en vivo (todavía no existe en el backend v0.3.0; ver docs/CONTRATO_LIVE.md) ----------
 export type SesionLiveApi = { token: string; model: string; expires_at: string }

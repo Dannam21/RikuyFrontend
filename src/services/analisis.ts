@@ -4,9 +4,11 @@
  * El frontend NO llama al modelo directamente: le envía la foto al backend del equipo
  * y muestra lo que este responda. El formato acordado está en docs/CONTRATO_ANALISIS.md.
  *
- *  - Si VITE_ANALISIS_URL está definida → POST a ese endpoint del backend.
+ *  - Con una inspección registrada en el backend de Rikuy → POST /api/inspections/{id}/analyze (Gemini).
+ *  - Si VITE_ANALISIS_URL está definida → POST a ese endpoint (contrato antiguo).
  *  - Si no                              → MODO DEMO con un resultado de ejemplo (la pantalla lo indica).
  */
+import { analizarEnServidor, verificarEnServidor, type AnalisisApi } from './rikuy'
 
 export type EstadoHallazgo = 'con_agua' | 'destapado' | 'incierto'
 
@@ -148,14 +150,66 @@ async function resultadoDemo(ambiente: string, contexto: Contexto): Promise<Resu
   }
 }
 
+const ESTADO_API: Record<AnalisisApi['findings'][number]['status'], EstadoHallazgo> = {
+  with_water: 'con_agua',
+  uncovered: 'destapado',
+  uncertain: 'incierto',
+}
+
+/** Convierte la respuesta del backend de Rikuy al formato de la pantalla. */
+function desdeApi(r: AnalisisApi): ResultadoAnalisis {
+  return {
+    hallazgos: (r.findings ?? []).slice(0, 6).map((f, i) => ({
+      id: f.id || `h${i + 1}`,
+      objeto: String(f.object ?? 'Recipiente').slice(0, 60),
+      estado: ESTADO_API[f.status] ?? 'incierto',
+      explicacion: String(f.explanation ?? '').slice(0, 200),
+      caja: validarCaja(f.box),
+    })),
+    resumen: r.summary ?? '',
+    modelo: r.model || 'desconocido',
+    demo: !r.ai_generated,
+  }
+}
+
+/**
+ * Analiza una foto. Con `inspeccionId` (inspección abierta en el servidor) la analiza Gemini en el backend.
+ */
 export async function analizarFoto(
   base64: string,
   ambiente: string,
   contexto: Contexto = 'inspeccion',
+  inspeccionId?: string | null,
 ): Promise<ResultadoAnalisis> {
+  if (inspeccionId && contexto !== 'verificacion') {
+    return desdeApi(await analizarEnServidor(inspeccionId, base64, contexto === 'inundacion' ? 'flood' : 'inspection'))
+  }
   return MODO_ANALISIS === 'backend'
     ? llamarBackend(base64, ambiente, contexto)
     : resultadoDemo(ambiente, contexto)
+}
+
+/**
+ * Verifica una corrección comparando la foto de antes con la de después.
+ * En el servidor, un resultado dudoso nunca se da por corregido.
+ */
+export async function verificarCorreccion(
+  antesBase64: string,
+  despuesBase64: string,
+  ambiente: string,
+  inspeccionId?: string | null,
+): Promise<ResultadoAnalisis> {
+  if (!inspeccionId) return analizarFoto(despuesBase64, ambiente, 'verificacion')
+  const r = await verificarEnServidor(inspeccionId, antesBase64, despuesBase64)
+  const resultado = desdeApi(r)
+  const pendientes = resultado.hallazgos.filter((h) => h.estado !== 'incierto').length
+  // Si el veredicto no es "corregido" pero no vino ningún hallazgo, se agrega uno para que la pantalla no lo dé por bueno
+  if (r.result === 'not_corrected' && pendientes === 0) {
+    resultado.hallazgos.push({ id: 'v1', objeto: 'Recipiente', estado: 'con_agua', explicacion: resultado.resumen.slice(0, 200) })
+  } else if (r.result === 'needs_review' && resultado.hallazgos.length === 0) {
+    resultado.hallazgos.push({ id: 'v1', objeto: 'Revisa de cerca', estado: 'incierto', explicacion: resultado.resumen.slice(0, 200) })
+  }
+  return resultado
 }
 
 /** Nombre amigable del modelo para mostrar en pantalla. */

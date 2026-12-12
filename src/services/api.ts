@@ -31,6 +31,10 @@ const MENSAJES: Record<string, string> = {
   firestore_unavailable: 'El servidor no está disponible en este momento.',
   auth_unavailable: 'El servidor no está disponible en este momento.',
   invalid_request: 'Algunos datos no son válidos.',
+  media_processing_disabled: 'El análisis con IA no está disponible por ahora.',
+  analysis_failed: 'La IA no pudo analizar esta foto. Intenta con otra, con mejor luz.',
+  image_too_large: 'La foto es muy pesada. Intenta con otra.',
+  unsupported_media: 'No pudimos leer esa imagen. Intenta con otra foto.',
   live_unavailable: 'El escaneo en vivo no está disponible por ahora. Usa «Tomar foto» o «Subir fotos o videos».',
 }
 

@@ -4,11 +4,13 @@ import { CONECTADO, usuarioActual } from '../services/firebase'
 import {
   FINALIDAD_POR_MODO,
   cancelarInspeccion,
+  completarInspeccion,
   crearInspeccion,
   decidirConsentimiento,
   iniciarInspeccion,
   listarConsentimientos,
   type ModoInspeccionApi,
+  type ResultadoInspeccionApi,
 } from '../services/rikuy'
 import { esperarSincronizacion, leerRemoto } from '../utils/servidor'
 import type { AmbienteId } from '../types'
@@ -27,7 +29,7 @@ export type ResultadoPreparar =
  *  2. POST /api/inspections (mode "images", con el ambiente) y luego /start.
  *  3. Si la persona sale sin terminar, POST /cancel.
  *
- * El backend todavía no tiene análisis ni "completar"; el análisis sigue en modo demo.
+ * Con la inspección abierta, el análisis y la verificación de fotos los hace Gemini en el backend.
  */
 export function useInspeccionServidor(modo: ModoInspeccionApi = 'images') {
   const activo = CONECTADO && !!usuarioActual()
@@ -77,9 +79,12 @@ export function useInspeccionServidor(modo: ModoInspeccionApi = 'images') {
   /** Id de la inspección registrada en el servidor (para pedir la sesión en vivo) */
   const idActual = useCallback(() => idRef.current, [])
 
-  /** El ciclo llegó al final (o quedó pendiente a propósito): ya no se cancela al salir */
-  const terminar = useCallback(() => {
+  /** El ciclo llegó al final (o quedó pendiente a propósito): se marca completada y ya no se cancela al salir */
+  const terminar = useCallback((resultado?: ResultadoInspeccionApi) => {
+    if (terminadaRef.current) return
     terminadaRef.current = true
+    const id = idRef.current
+    if (id) void completarInspeccion(id, resultado).catch(() => {})
   }, [])
 
   /** Cancela la inspección abierta (al cambiar de ambiente o salir sin terminar) */
