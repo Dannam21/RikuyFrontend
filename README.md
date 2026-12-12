@@ -1,4 +1,4 @@
-# Rikuy · Pantalla de inicio de sesión
+# Rikuy · Inicio de sesión y registro
 
 React + TypeScript (Vite). Diseño responsivo:
 - **Celular:** una columna, la mascota se monta sobre la tarjeta.
@@ -18,9 +18,13 @@ Para probarlo en tu celular dentro de la misma red WiFi: `npm run dev -- --host`
 
 ```
 src/
-  App.tsx                      # Usa <Login /> y conecta las acciones
-  pages/Login.tsx              # Pantalla (formulario, validación, estados)
-  pages/Login.css              # Estilos mobile-first + versión laptop
+  App.tsx                      # Cambia entre Login y Registro, y conecta las acciones
+  pages/Login.tsx              # Inicio de sesión
+  pages/Register.tsx           # Registro (nombre, correo, contraseña y confirmación)
+  pages/Auth.css               # Estilos compartidos, mobile-first + versión laptop
+  components/AuthLayout.tsx    # Estructura común (hero con mascota + tarjeta)
+  components/Field.tsx         # Campos de texto y de contraseña
+  utils/validation.ts          # Reglas de validación (correo, mínimo de caracteres)
   components/Logo.tsx          # Logo de Rikuy (SVG)
   components/ShieldBadge.tsx   # Escudo con zancudo tachado (SVG)
   components/HousesBackground.tsx  # Colinas y casitas (SVG)
@@ -39,4 +43,15 @@ onLogin={async ({ email, password }) => {
 }}
 ```
 
-Si `onLogin` lanza un error, la pantalla muestra el mensaje "No pudimos iniciar sesión…".
+Para el registro, en el `onRegister` de `src/App.tsx`:
+
+```ts
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth'
+// ...
+onRegister={async ({ name, email, password }) => {
+  const cred = await createUserWithEmailAndPassword(auth, email, password)
+  await updateProfile(cred.user, { displayName: name })
+}}
+```
+
+Si `onLogin` u `onRegister` lanzan un error, la pantalla muestra el mensaje "No pudimos iniciar sesión…".
