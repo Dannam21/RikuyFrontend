@@ -18,9 +18,11 @@ type ActionPlanStepProps = {
   hechas: string[]
   onChange: (hechas: string[]) => void
   onDone: () => void
+  /** Guardar los hallazgos como pendientes y salir */
+  onLater: () => void
 }
 
-export default function ActionPlanStep({ resultado, ambiente, hechas, onChange, onDone }: ActionPlanStepProps) {
+export default function ActionPlanStep({ resultado, ambiente, hechas, onChange, onDone, onLater }: ActionPlanStepProps) {
   const tareas = useMemo(() => armarPlan(resultado.hallazgos), [resultado.hallazgos])
   const [verGenerales, setVerGenerales] = useState(false)
 
@@ -127,6 +129,11 @@ export default function ActionPlanStep({ resultado, ambiente, hechas, onChange, 
         <button type="button" className="btn btn--primary" disabled={!todasListas} onClick={onDone}>
           <Check aria-hidden="true" /> Listo, ya realicé las acciones
         </button>
+        {!todasListas && (
+          <button type="button" className="link plan-later" onClick={onLater}>
+            Lo haré después
+          </button>
+        )}
       </div>
     </div>
   )

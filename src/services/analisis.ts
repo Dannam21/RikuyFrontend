@@ -66,20 +66,32 @@ function validarCaja(c: unknown): Hallazgo['caja'] {
   return [y1, x1, y2, x2]
 }
 
+/** "inspeccion": primera foto. "verificacion": foto después de corregir. */
+export type Contexto = 'inspeccion' | 'verificacion'
+
 /** Envía la foto al backend del equipo. */
-async function llamarBackend(base64: string, ambiente: string): Promise<ResultadoAnalisis> {
+async function llamarBackend(base64: string, ambiente: string, contexto: Contexto): Promise<ResultadoAnalisis> {
   const res = await fetch(ANALISIS_URL!, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ imagenBase64: base64, ambiente }),
+    body: JSON.stringify({ imagenBase64: base64, ambiente, contexto }),
   })
   if (!res.ok) throw new Error(`Error ${res.status} del servidor`)
   return validarRespuesta(await res.json())
 }
 
 /** Resultado de ejemplo para avanzar sin backend. Las cajas NO corresponden a la foto real. */
-async function resultadoDemo(ambiente: string): Promise<ResultadoAnalisis> {
+async function resultadoDemo(ambiente: string, contexto: Contexto): Promise<ResultadoAnalisis> {
   await new Promise((r) => setTimeout(r, 2200))
+  if (contexto === 'verificacion') {
+    // En la demo, la foto de verificación siempre sale corregida
+    return {
+      hallazgos: [],
+      resumen: 'Ya no se ven recipientes con agua ni destapados.',
+      modelo: 'demo',
+      demo: true,
+    }
+  }
   return {
     hallazgos: [
       {
@@ -103,8 +115,14 @@ async function resultadoDemo(ambiente: string): Promise<ResultadoAnalisis> {
   }
 }
 
-export async function analizarFoto(base64: string, ambiente: string): Promise<ResultadoAnalisis> {
-  return MODO_ANALISIS === 'backend' ? llamarBackend(base64, ambiente) : resultadoDemo(ambiente)
+export async function analizarFoto(
+  base64: string,
+  ambiente: string,
+  contexto: Contexto = 'inspeccion',
+): Promise<ResultadoAnalisis> {
+  return MODO_ANALISIS === 'backend'
+    ? llamarBackend(base64, ambiente, contexto)
+    : resultadoDemo(ambiente, contexto)
 }
 
 /** Nombre amigable del modelo para mostrar en pantalla. */

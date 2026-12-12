@@ -35,7 +35,7 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('login')
   const [nombre, setNombre] = useState('')
   const [hogar, setHogar] = useState<Hogar | null>(() => leer<Hogar>(HOGAR_KEY))
-  const [progreso] = useState<Progreso>(() => leer<Progreso>(PROGRESO_KEY) ?? PROGRESO_VACIO)
+  const [progreso, setProgreso] = useState<Progreso>(() => leer<Progreso>(PROGRESO_KEY) ?? PROGRESO_VACIO)
   const [ambienteInicial, setAmbienteInicial] = useState<AmbienteId | undefined>()
 
   if (screen === 'register') {
@@ -78,6 +78,11 @@ export default function App() {
         hogar={hogar}
         progreso={progreso}
         ambienteInicial={ambienteInicial}
+        onProgreso={(p) => {
+          // TODO: guardar también en Firestore cuando el backend esté listo
+          guardar(PROGRESO_KEY, p)
+          setProgreso(p)
+        }}
         onExit={() => setScreen('home')}
       />
     )

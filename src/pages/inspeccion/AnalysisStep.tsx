@@ -24,7 +24,8 @@ type AnalysisStepProps = {
   ambiente: string
   onRetakePhoto: () => void
   onNext: (resultado: ResultadoAnalisis) => void
-  onOtherRoom: () => void
+  /** No hay hallazgos: marcar el ambiente como limpio */
+  onClean: () => void
   /** Si ya se analizó esta foto, se muestra sin volver a llamar al modelo */
   previo?: ResultadoAnalisis | null
   /** Se llama cuando termina el análisis (para guardarlo) */
@@ -36,7 +37,7 @@ type Estado =
   | { tipo: 'error'; mensaje: string }
   | { tipo: 'listo'; resultado: ResultadoAnalisis }
 
-export default function AnalysisStep({ foto, ambiente, onRetakePhoto, onNext, onOtherRoom, previo, onResult }: AnalysisStepProps) {
+export default function AnalysisStep({ foto, ambiente, onRetakePhoto, onNext, onClean, previo, onResult }: AnalysisStepProps) {
   const [estado, setEstado] = useState<Estado>(previo ? { tipo: 'listo', resultado: previo } : { tipo: 'cargando' })
   /** Foto ya analizada (evita llamar dos veces al modelo, también en modo estricto de React) */
   const analizadaRef = useRef<string | null>(previo ? foto.base64 : null)
@@ -220,8 +221,8 @@ export default function AnalysisStep({ foto, ambiente, onRetakePhoto, onNext, on
             <button type="button" className="btn btn--outline" onClick={onRetakePhoto}>
               <RefreshCw aria-hidden="true" /> Otra foto
             </button>
-            <button type="button" className="btn btn--primary" onClick={onOtherRoom}>
-              Revisar otro ambiente <ArrowRight className="btn__arrow" aria-hidden="true" />
+            <button type="button" className="btn btn--primary" onClick={onClean}>
+              Marcar como limpio <ArrowRight className="btn__arrow" aria-hidden="true" />
             </button>
           </>
         ) : (

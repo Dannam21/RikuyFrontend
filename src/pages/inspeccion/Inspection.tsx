@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import {
-  AlertTriangle,
   ArrowRight,
   Camera,
   Check,
@@ -8,6 +7,8 @@ import {
   ImagePlus,
   Lightbulb,
   Loader2,
+  Flame,
+  House,
   RefreshCw,
   Sparkles,
 } from 'lucide-react'
@@ -19,6 +20,8 @@ import { prepararFoto, type FotoPreparada } from '../../utils/foto'
 import type { ResultadoAnalisis } from '../../services/analisis'
 import AnalysisStep from './AnalysisStep'
 import ActionPlanStep from './ActionPlanStep'
+import VerifyStep from './VerifyStep'
+import { marcarConHallazgos, marcarLimpio } from '../../utils/progreso'
 import type { AmbienteId, EstadoAmbiente, Hogar, Progreso } from '../../types'
 import '../HomeSetup.css'
 import '../Dashboard.css'
@@ -33,16 +36,18 @@ const ESTADO_CHIP: Record<EstadoAmbiente, string | null> = {
   limpio: 'Limpio',
 }
 
-type Vista = 'elegir' | 'foto' | 'analisis' | 'plan' | 'verificacion'
+type Vista = 'elegir' | 'foto' | 'analisis' | 'plan' | 'verificacion' | 'fin'
 
 type InspectionProps = {
   hogar: Hogar
   progreso: Progreso
   ambienteInicial?: AmbienteId
+  /** Guarda el progreso actualizado (estado de ambientes, última revisión, racha) */
+  onProgreso: (p: Progreso) => void
   onExit: () => void
 }
 
-export default function Inspection({ hogar, progreso, ambienteInicial, onExit }: InspectionProps) {
+export default function Inspection({ hogar, progreso, ambienteInicial, onProgreso, onExit }: InspectionProps) {
   const primerPendiente = hogar.ambientes.find((id) => progreso.estados[id] !== 'limpio')
   const [ambiente, setAmbiente] = useState<AmbienteId>(
     ambienteInicial ?? primerPendiente ?? hogar.ambientes[0],
@@ -65,11 +70,12 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onExit }:
   }, [foto])
 
   const amb = AMBIENTE_POR_ID[ambiente]
-  const paso = vista === 'verificacion' ? 3 : vista === 'plan' ? 2 : vista === 'analisis' ? 1 : 0
+  const paso = vista === 'fin' || vista === 'verificacion' ? 3 : vista === 'plan' ? 2 : vista === 'analisis' ? 1 : 0
 
   function volver() {
     setError(null)
-    if (vista === 'verificacion') setVista('plan')
+    if (vista === 'fin') onExit()
+    else if (vista === 'verificacion') setVista('plan')
     else if (vista === 'plan') setVista('analisis')
     else if (vista === 'analisis') setVista('foto')
     else if (vista === 'foto') setVista('elegir')
@@ -102,8 +108,33 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onExit }:
     setAmbiente(id)
   }
 
+  /** El ambiente quedó limpio: guarda el progreso y muestra el cierre */
+  function terminarLimpio() {
+    onProgreso(marcarLimpio(progreso, ambiente))
+    setVista('fin')
+  }
+
+  /** "Lo haré después": guarda los hallazgos como pendientes y vuelve al inicio */
+  function dejarPendiente() {
+    const cantidad =
+      resultado?.hallazgos.filter((h) => h.estado !== 'incierto').length || resultado?.hallazgos.length || 1
+    onProgreso(marcarConHallazgos(progreso, ambiente, cantidad))
+    onExit()
+  }
+
+  /** Empieza de nuevo con otro ambiente */
+  function revisarOtro(id: AmbienteId) {
+    setFoto(null)
+    setResultado(null)
+    setHechas([])
+    setAmbiente(id)
+    setVista('foto')
+  }
+
   const titulo =
-    vista === 'verificacion'
+    vista === 'fin'
+      ? 'Inspección completada'
+      : vista === 'verificacion'
       ? 'Verificación'
       : vista === 'plan'
         ? 'Plan de acción'
@@ -284,11 +315,7 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onExit }:
             previo={resultado}
             onResult={setResultado}
             onRetakePhoto={() => setVista('foto')}
-            onOtherRoom={() => {
-              setFoto(null)
-              setResultado(null)
-              setVista('elegir')
-            }}
+            onClean={terminarLimpio}
             onNext={(r) => {
               setResultado(r)
               setVista('plan')
@@ -304,23 +331,99 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onExit }:
             hechas={hechas}
             onChange={setHechas}
             onDone={() => setVista('verificacion')}
+            onLater={dejarPendiente}
           />
         )}
 
-        {/* ---------- 4. Verificación (siguiente versión) ---------- */}
-        {vista === 'verificacion' && (
-          <div key="verificacion" className="insp__view">
-            <MascotBubble img={MASCOTA.ok}>¡Muy bien! Verifiquemos el resultado.</MascotBubble>
-            <div className="insp-soon" role="status">
-              <AlertTriangle aria-hidden="true" />
-              <p>
-                <strong>Próxima versión:</strong> aquí tomarás una nueva foto y la IA confirmará si el
-                problema se corrigió.
-              </p>
-            </div>
-          </div>
+        {/* ---------- 4. Verificación ---------- */}
+        {vista === 'verificacion' && foto && (
+          <VerifyStep
+            fotoAntes={foto}
+            ambiente={amb.nombre}
+            onBackToPlan={() => setVista('plan')}
+            onConfirmado={terminarLimpio}
+          />
+        )}
+
+        {/* ---------- Cierre ---------- */}
+        {vista === 'fin' && (
+          <FinInspeccion
+            hogar={hogar}
+            progreso={progreso}
+            ambiente={ambiente}
+            onOtro={revisarOtro}
+            onInicio={onExit}
+          />
         )}
       </div>
     </main>
+  )
+}
+
+/** Pantalla final: ambiente limpio, avance de la casa y racha. */
+function FinInspeccion({
+  hogar,
+  progreso,
+  ambiente,
+  onOtro,
+  onInicio,
+}: {
+  hogar: Hogar
+  progreso: Progreso
+  ambiente: AmbienteId
+  onOtro: (id: AmbienteId) => void
+  onInicio: () => void
+}) {
+  const total = hogar.ambientes.length
+  const limpios = hogar.ambientes.filter((id) => progreso.estados[id] === 'limpio').length
+  const siguiente = hogar.ambientes.find((id) => progreso.estados[id] !== 'limpio')
+  const todaLaCasa = limpios === total
+  const nombre = AMBIENTE_POR_ID[ambiente].nombre
+
+  return (
+    <div key="fin" className="insp__view done">
+      <img className="done__mascot" src={MASCOTA.megafono} alt="" aria-hidden="true" />
+      <h2 className="done__title">{todaLaCasa ? '¡Toda tu casa está limpia!' : `¡${nombre} sin criaderos!`}</h2>
+      <p className="done__text">
+        {todaLaCasa
+          ? 'Revisaste todos los ambientes. Vuelve a revisar en unos días: el agua se acumula rápido.'
+          : 'Muy bien. Sigue con los demás ambientes para proteger a toda tu familia.'}
+      </p>
+
+      <div className="done__stats">
+        <div className="done__stat">
+          <House aria-hidden="true" />
+          <strong>
+            {limpios} de {total}
+          </strong>
+          <span>ambientes limpios</span>
+        </div>
+        <div className="done__stat done__stat--fire">
+          <Flame aria-hidden="true" />
+          <strong>
+            {progreso.racha} {progreso.racha === 1 ? 'semana' : 'semanas'}
+          </strong>
+          <span>de racha</span>
+        </div>
+      </div>
+
+      <div className="setup__footer insp__actions done__actions">
+        {siguiente && (
+          <button type="button" className="btn btn--outline" onClick={onInicio}>
+            Ir al inicio
+          </button>
+        )}
+        {siguiente ? (
+          <button type="button" className="btn btn--primary" onClick={() => onOtro(siguiente)}>
+            Revisar {AMBIENTE_POR_ID[siguiente].nombre.toLowerCase()}
+            <ArrowRight className="btn__arrow" aria-hidden="true" />
+          </button>
+        ) : (
+          <button type="button" className="btn btn--primary" onClick={onInicio}>
+            Volver al inicio <ArrowRight className="btn__arrow" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </div>
   )
 }

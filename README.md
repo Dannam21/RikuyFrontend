@@ -34,6 +34,8 @@ src/
   pages/inspeccion/AnalysisStep.tsx  # Paso 2: análisis, cajas sobre la foto y hallazgos
   services/analisis.ts         # Envía la foto al backend, valida la respuesta y modo demo
   pages/inspeccion/ActionPlanStep.tsx  # Paso 3: plan de acción con checklist
+  pages/inspeccion/VerifyStep.tsx  # Paso 4: verificación antes/después
+  utils/progreso.ts            # Marca ambientes limpios o con hallazgos y calcula la racha
   data/acciones.ts             # Reglas para armar las tareas (tapar, lavar, voltear, eliminar)
 docs/CONTRATO_ANALISIS.md      # Qué envía el frontend y qué espera del backend
 .env.example                   # URL del backend de análisis
@@ -120,12 +122,12 @@ localStorage.setItem('rikuy:progreso', JSON.stringify({
 
 ## Ciclo de inspección
 
-Versión actual: **parte 3 de 4** (plan de acción).
+Versión actual: **ciclo completo (4 de 4)**.
 
 1. **Inspección guiada** ✅ — elegir ambiente y tomar o subir la foto.
 2. **Análisis con IA** ✅ — pantalla de análisis y resultados (con modo demo hasta que el backend esté listo).
 3. **Plan de acción** ✅ — una tarea por recipiente detectado, según el objeto y su estado.
-4. Verificación — pendiente.
+4. **Verificación** ✅ — foto "después", comparación antes/después y cierre que actualiza el Inicio.
 
 La foto se reduce a 1280 px y se convierte a JPEG (`utils/foto.ts`). El objeto resultante
 incluye `base64`, que es lo que se enviará al modelo en la parte 2.
@@ -152,3 +154,16 @@ Las tareas se arman en el frontend con reglas simples (`src/data/acciones.ts`), 
 
 El orden va de lo más urgente (con agua) a lo menos (incierto). El botón "Listo" se activa cuando
 todas las tareas están marcadas. Revisen los textos con material oficial del Minsa antes de la demo.
+
+## Verificación y progreso (paso 4 del ciclo)
+
+- La foto "después" se envía al mismo endpoint de análisis con `contexto: "verificacion"`.
+  El frontend decide: sin hallazgos `con_agua`/`destapado` → corregido; solo `incierto` → la persona confirma;
+  si queda alguno → "Todavía hay algo por corregir".
+- En **modo demo**, la verificación siempre sale corregida (la pantalla lo avisa).
+- Al terminar, `utils/progreso.ts` marca el ambiente como limpio, guarda la fecha de revisión y actualiza
+  la racha (semanas seguidas con al menos una revisión). El Inicio lo muestra al volver.
+- "Lo haré después" en el plan guarda el ambiente como "N por corregir".
+- Si el análisis no encuentra nada, el botón "Marcar como limpio" cierra el ciclo directamente.
+- Por ahora el progreso se guarda en el navegador (`localStorage`); en `App.tsx` está marcado dónde
+  guardarlo en el backend.

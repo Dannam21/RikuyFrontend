@@ -10,12 +10,16 @@ de backend arme el endpoint como prefiera. El frontend no llama al modelo direct
 ```json
 {
   "imagenBase64": "<JPEG en base64, sin el prefijo data:image/jpeg;base64,>",
-  "ambiente": "Patio"
+  "ambiente": "Patio",
+  "contexto": "inspeccion"
 }
 ```
 
 - La foto llega reducida a 1280 px en su lado mayor (normalmente 150–400 KB).
 - `ambiente` es uno de: Patio, Azotea, Cocina, Baño, Lavandería, Jardín, Cochera, Depósito.
+- `contexto` es `inspeccion` (primera foto) o `verificacion` (foto tomada después de corregir).
+  El backend puede usar el mismo análisis para ambos; el frontend decide si quedó corregido
+  (ver "Verificación" más abajo).
 
 ## Respuesta esperada (200 OK)
 
@@ -62,3 +66,10 @@ con los botones Reintentar y Tomar otra foto.
 - Usar `incierto` cuando la foto esté oscura o lejos, en vez de adivinar.
 - No marcar recipientes bien tapados o volteados boca abajo.
 - Habilitar CORS para el dominio del frontend.
+
+## Verificación (paso 4)
+
+El frontend envía la foto "después" al mismo endpoint con `"contexto": "verificacion"` y decide así:
+- **Corregido:** la respuesta no trae hallazgos `con_agua` ni `destapado`.
+- **Revisa a mano:** solo trae hallazgos `incierto`. La persona confirma si quedó bien.
+- **No corregido:** trae al menos un hallazgo `con_agua` o `destapado`.
