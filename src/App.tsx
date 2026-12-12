@@ -7,7 +7,7 @@ import FeverHelp from './pages/FeverHelp'
 import Inspection from './pages/inspeccion/Inspection'
 import type { AmbienteId, Hogar, Progreso } from './types'
 
-type Screen = 'login' | 'register' | 'setup' | 'home' | 'fever' | 'inspection'
+type Screen = 'login' | 'register' | 'setup' | 'home' | 'fever' | 'inspection' | 'flood'
 
 const HOGAR_KEY = 'rikuy:hogar'
 const PROGRESO_KEY = 'rikuy:progreso'
@@ -88,6 +88,20 @@ export default function App() {
     )
   }
 
+  if (screen === 'flood' && hogar) {
+    return (
+      <Inspection
+        modo="inundacion"
+        hogar={hogar}
+        progreso={progreso}
+        onProgreso={() => {
+          /* el modo inundación no cambia el estado de los ambientes */
+        }}
+        onExit={() => setScreen('home')}
+      />
+    )
+  }
+
   if (screen === 'fever' && hogar) {
     return <FeverHelp distrito={hogar.distrito} onBack={() => setScreen('home')} />
   }
@@ -102,7 +116,7 @@ export default function App() {
           setAmbienteInicial(ambiente)
           setScreen('inspection')
         }}
-        onFlooded={() => alert('Próximamente: modo casa inundada')}
+        onFlooded={() => setScreen('flood')}
         onFever={() => setScreen('fever')}
         onEditHome={() => setScreen('setup')}
         onLogout={() => setScreen('login')}

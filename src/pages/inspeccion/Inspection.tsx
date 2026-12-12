@@ -7,6 +7,7 @@ import {
   ImagePlus,
   Lightbulb,
   Loader2,
+  Droplets,
   Flame,
   House,
   RefreshCw,
@@ -14,7 +15,9 @@ import {
 } from 'lucide-react'
 import DotStepper from '../../components/DotStepper'
 import MascotBubble from '../../components/MascotBubble'
-import { AMBIENTE_POR_ID } from '../../data/ambientes'
+import { AMBIENTE_POR_ID, type IconType } from '../../data/ambientes'
+import { ZONAS_INUNDACION } from '../../data/inundacion'
+import type { ModoInspeccion } from '../../data/acciones'
 import { MASCOTA } from '../../data/mascotas'
 import { prepararFoto, type FotoPreparada } from '../../utils/foto'
 import type { ResultadoAnalisis } from '../../services/analisis'
@@ -38,20 +41,36 @@ const ESTADO_CHIP: Record<EstadoAmbiente, string | null> = {
 
 type Vista = 'elegir' | 'foto' | 'analisis' | 'plan' | 'verificacion' | 'fin'
 
+/** Un lugar a revisar: un ambiente de la casa o una zona después de la inundación. */
+type Zona = { id: string; nombre: string; pista: string; icon: IconType }
+
 type InspectionProps = {
   hogar: Hogar
   progreso: Progreso
+  /** "casa": revisión normal de ambientes. "inundacion": después de lluvias fuertes. */
+  modo?: ModoInspeccion
   ambienteInicial?: AmbienteId
   /** Guarda el progreso actualizado (estado de ambientes, última revisión, racha) */
   onProgreso: (p: Progreso) => void
   onExit: () => void
 }
 
-export default function Inspection({ hogar, progreso, ambienteInicial, onProgreso, onExit }: InspectionProps) {
+export default function Inspection({
+  hogar,
+  progreso,
+  modo = 'casa',
+  ambienteInicial,
+  onProgreso,
+  onExit,
+}: InspectionProps) {
+  const esInundacion = modo === 'inundacion'
+  const zonas: Zona[] = esInundacion ? ZONAS_INUNDACION : hogar.ambientes.map((id) => AMBIENTE_POR_ID[id])
   const primerPendiente = hogar.ambientes.find((id) => progreso.estados[id] !== 'limpio')
-  const [ambiente, setAmbiente] = useState<AmbienteId>(
-    ambienteInicial ?? primerPendiente ?? hogar.ambientes[0],
+  const [ambiente, setAmbiente] = useState<string>(
+    esInundacion ? zonas[0].id : (ambienteInicial ?? primerPendiente ?? hogar.ambientes[0]),
   )
+  /** En modo inundación: zonas ya revisadas en esta sesión */
+  const [zonasListas, setZonasListas] = useState<string[]>([])
   const [vista, setVista] = useState<Vista>('elegir')
   const [foto, setFoto] = useState<FotoPreparada | null>(null)
   const [procesando, setProcesando] = useState(false)
@@ -69,7 +88,7 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onProgres
     }
   }, [foto])
 
-  const amb = AMBIENTE_POR_ID[ambiente]
+  const amb = zonas.find((z) => z.id === ambiente) ?? zonas[0]
   const paso = vista === 'fin' || vista === 'verificacion' ? 3 : vista === 'plan' ? 2 : vista === 'analisis' ? 1 : 0
 
   function volver() {
@@ -99,7 +118,7 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onProgres
     }
   }
 
-  function cambiarAmbiente(id: AmbienteId) {
+  function cambiarAmbiente(id: string) {
     if (id !== ambiente) {
       setFoto(null)
       setResultado(null)
@@ -110,7 +129,8 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onProgres
 
   /** El ambiente quedó limpio: guarda el progreso y muestra el cierre */
   function terminarLimpio() {
-    onProgreso(marcarLimpio(progreso, ambiente))
+    if (esInundacion) setZonasListas((z) => (z.includes(ambiente) ? z : [...z, ambiente]))
+    else onProgreso(marcarLimpio(progreso, ambiente as AmbienteId))
     setVista('fin')
   }
 
@@ -118,12 +138,12 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onProgres
   function dejarPendiente() {
     const cantidad =
       resultado?.hallazgos.filter((h) => h.estado !== 'incierto').length || resultado?.hallazgos.length || 1
-    onProgreso(marcarConHallazgos(progreso, ambiente, cantidad))
+    if (!esInundacion) onProgreso(marcarConHallazgos(progreso, ambiente as AmbienteId, cantidad))
     onExit()
   }
 
   /** Empieza de nuevo con otro ambiente */
-  function revisarOtro(id: AmbienteId) {
+  function revisarOtro(id: string) {
     setFoto(null)
     setResultado(null)
     setHechas([])
@@ -133,14 +153,18 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onProgres
 
   const titulo =
     vista === 'fin'
-      ? 'Inspección completada'
+      ? esInundacion
+        ? 'Revisión completada'
+        : 'Inspección completada'
       : vista === 'verificacion'
       ? 'Verificación'
       : vista === 'plan'
         ? 'Plan de acción'
         : vista === 'analisis'
           ? 'Análisis con IA'
-          : 'Inspección guiada'
+          : esInundacion
+            ? 'Casa inundada'
+            : 'Inspección guiada'
 
   return (
     <main className="dash insp">
@@ -158,28 +182,51 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onProgres
         {/* ---------- 1a. Elegir ambiente ---------- */}
         {vista === 'elegir' && (
           <div key="elegir" className="insp__view">
-            <section className="insp-intro">
+            <section className={`insp-intro ${esInundacion ? 'insp-intro--rain' : ''}`}>
               <div className="insp-intro__text">
-                <h2 className="insp-intro__title">
-                  Revisa tu casa <span className="login__title-pill">paso a paso</span>
-                </h2>
-                <p className="insp-intro__sub">
-                  Te guiaré por los ambientes de tu casa donde puede criarse el zancudo.
-                </p>
+                {esInundacion ? (
+                  <>
+                    <h2 className="insp-intro__title">
+                      Después de la lluvia <span className="login__title-pill">sin agua estancada</span>
+                    </h2>
+                    <p className="insp-intro__sub">
+                      El agua que queda en pisos, techos y desagües puede volverse criadero en pocos días.
+                      Revisemos zona por zona.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <h2 className="insp-intro__title">
+                      Revisa tu casa <span className="login__title-pill">paso a paso</span>
+                    </h2>
+                    <p className="insp-intro__sub">
+                      Te guiaré por los ambientes de tu casa donde puede criarse el zancudo.
+                    </p>
+                  </>
+                )}
               </div>
-              <img className="insp-intro__mascot" src={MASCOTA.lupa} alt="" aria-hidden="true" />
+              <img
+                className="insp-intro__mascot"
+                src={esInundacion ? MASCOTA.alerta : MASCOTA.lupa}
+                alt=""
+                aria-hidden="true"
+              />
             </section>
 
             <p className="insp__label" id="amb-label">
-              ¿Qué ambiente quieres revisar?
+              {esInundacion ? '¿Qué zona quieres revisar?' : '¿Qué ambiente quieres revisar?'}
             </p>
             <ul className="amb-list" role="radiogroup" aria-labelledby="amb-label">
-              {hogar.ambientes.map((id) => {
-                const a = AMBIENTE_POR_ID[id]
+              {zonas.map((a) => {
+                const id = a.id
                 const Icon = a.icon
                 const on = id === ambiente
-                const estado = progreso.estados[id] ?? 'pendiente'
-                const chip = ESTADO_CHIP[estado]
+                const estado: EstadoAmbiente = esInundacion
+                  ? zonasListas.includes(id)
+                    ? 'limpio'
+                    : 'pendiente'
+                  : (progreso.estados[id as AmbienteId] ?? 'pendiente')
+                const chip = esInundacion && estado === 'limpio' ? 'Revisado' : ESTADO_CHIP[estado]
                 return (
                   <li key={id}>
                     <button
@@ -216,7 +263,7 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onProgres
         {/* ---------- 1b. Tomar la foto ---------- */}
         {vista === 'foto' && (
           <div key="foto" className="insp__view">
-            <MascotBubble img={MASCOTA.lupa}>
+            <MascotBubble img={esInundacion ? MASCOTA.binoculares : MASCOTA.lupa}>
               Revisando: <strong>{amb.nombre}</strong>. Fotografía {amb.pista.toLowerCase()}.
             </MascotBubble>
 
@@ -245,7 +292,11 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onProgres
                   <Camera className="shot__icon" aria-hidden="true" />
                 )}
                 <span className="shot__title">
-                  {procesando ? 'Preparando foto…' : `Toma una foto de tu ${amb.nombre.toLowerCase()}`}
+                  {procesando
+                    ? 'Preparando foto…'
+                    : esInundacion
+                      ? `Toma una foto: ${amb.nombre.toLowerCase()}`
+                      : `Toma una foto de tu ${amb.nombre.toLowerCase()}`}
                 </span>
                 <span className="shot__hint">Toca aquí para abrir la cámara</span>
               </button>
@@ -284,11 +335,19 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onProgres
                   <p className="tips__title" id="tips-title">
                     <Lightbulb aria-hidden="true" /> Para una buena foto
                   </p>
-                  <ul>
-                    <li>Busca buena luz, de día si se puede.</li>
-                    <li>Acércate para que se vea dentro de los recipientes.</li>
-                    <li>Si hay varias zonas, empieza por la que tenga más cosas.</li>
-                  </ul>
+                  {esInundacion ? (
+                    <ul>
+                      <li>Toma la foto de día, cuando ya no esté lloviendo.</li>
+                      <li>Abre el encuadre para que se vea todo el piso o el techo.</li>
+                      <li>No te acerques a cables ni zonas inestables.</li>
+                    </ul>
+                  ) : (
+                    <ul>
+                      <li>Busca buena luz, de día si se puede.</li>
+                      <li>Acércate para que se vea dentro de los recipientes.</li>
+                      <li>Si hay varias zonas, empieza por la que tenga más cosas.</li>
+                    </ul>
+                  )}
                 </section>
               </>
             )}
@@ -316,6 +375,7 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onProgres
             onResult={setResultado}
             onRetakePhoto={() => setVista('foto')}
             onClean={terminarLimpio}
+            contexto={esInundacion ? 'inundacion' : 'inspeccion'}
             onNext={(r) => {
               setResultado(r)
               setVista('plan')
@@ -332,6 +392,7 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onProgres
             onChange={setHechas}
             onDone={() => setVista('verificacion')}
             onLater={dejarPendiente}
+            modo={modo}
           />
         )}
 
@@ -346,11 +407,21 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onProgres
         )}
 
         {/* ---------- Cierre ---------- */}
-        {vista === 'fin' && (
+        {vista === 'fin' && esInundacion && (
+          <FinInundacion
+            zona={amb.nombre}
+            listas={zonasListas.length}
+            siguiente={zonas.find((z) => !zonasListas.includes(z.id))}
+            total={zonas.length}
+            onOtro={revisarOtro}
+            onInicio={onExit}
+          />
+        )}
+        {vista === 'fin' && !esInundacion && (
           <FinInspeccion
             hogar={hogar}
             progreso={progreso}
-            ambiente={ambiente}
+            ambiente={ambiente as AmbienteId}
             onOtro={revisarOtro}
             onInicio={onExit}
           />
@@ -416,6 +487,68 @@ function FinInspeccion({
         {siguiente ? (
           <button type="button" className="btn btn--primary" onClick={() => onOtro(siguiente)}>
             Revisar {AMBIENTE_POR_ID[siguiente].nombre.toLowerCase()}
+            <ArrowRight className="btn__arrow" aria-hidden="true" />
+          </button>
+        ) : (
+          <button type="button" className="btn btn--primary" onClick={onInicio}>
+            Volver al inicio <ArrowRight className="btn__arrow" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Pantalla final del modo casa inundada. */
+function FinInundacion({
+  zona,
+  listas,
+  total,
+  siguiente,
+  onOtro,
+  onInicio,
+}: {
+  zona: string
+  listas: number
+  total: number
+  siguiente?: Zona
+  onOtro: (id: string) => void
+  onInicio: () => void
+}) {
+  return (
+    <div key="fin-inundacion" className="insp__view done">
+      <img className="done__mascot" src={MASCOTA.megafono} alt="" aria-hidden="true" />
+      <h2 className="done__title">{siguiente ? `¡${zona}: sin agua estancada!` : '¡Revisaste todas las zonas!'}</h2>
+      <p className="done__text">
+        {siguiente
+          ? 'Sigue con las demás zonas. El agua de lluvia se acumula en lugares que no esperas.'
+          : 'Vuelve a revisar en los próximos días: después de llover, el agua puede acumularse otra vez.'}
+      </p>
+
+      <div className="done__stats done__stats--single">
+        <div className="done__stat">
+          <Droplets aria-hidden="true" />
+          <strong>
+            {listas} de {total}
+          </strong>
+          <span>zonas revisadas</span>
+        </div>
+      </div>
+
+      <div className="setup__footer insp__actions done__actions">
+        {siguiente && (
+          <button type="button" className="btn btn--outline" onClick={onInicio}>
+            Ir al inicio
+          </button>
+        )}
+        {siguiente ? (
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={() => onOtro(siguiente.id)}
+            aria-label={`Siguiente zona: ${siguiente.nombre}`}
+          >
+            Siguiente zona
             <ArrowRight className="btn__arrow" aria-hidden="true" />
           </button>
         ) : (

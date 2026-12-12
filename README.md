@@ -36,6 +36,7 @@ src/
   pages/inspeccion/ActionPlanStep.tsx  # Paso 3: plan de acción con checklist
   pages/inspeccion/VerifyStep.tsx  # Paso 4: verificación antes/después
   utils/progreso.ts            # Marca ambientes limpios o con hallazgos y calcula la racha
+  data/inundacion.ts           # Zonas y recomendaciones del modo casa inundada
   data/acciones.ts             # Reglas para armar las tareas (tapar, lavar, voltear, eliminar)
 docs/CONTRATO_ANALISIS.md      # Qué envía el frontend y qué espera del backend
 .env.example                   # URL del backend de análisis
@@ -167,3 +168,12 @@ todas las tareas están marcadas. Revisen los textos con material oficial del Mi
 - Si el análisis no encuentra nada, el botón "Marcar como limpio" cierra el ciclo directamente.
 - Por ahora el progreso se guarda en el navegador (`localStorage`); en `App.tsx` está marcado dónde
   guardarlo en el backend.
+
+## Casa inundada
+
+Reutiliza el mismo ciclo de 4 pasos (`Inspection` con `modo="inundacion"`), con:
+- 5 zonas propias: patio y charcos, techo y azotea, desagües y canaletas, pisos, frente y alrededores.
+- Pistas y consejos de foto pensados para después de la lluvia.
+- El análisis se envía con `contexto: "inundacion"` (ver el contrato).
+- Recomendaciones extra en el plan: sacar el agua estancada y destapar desagües y canaletas.
+- No cambia el estado de los ambientes del Inicio: es una revisión aparte, con su propio cierre.

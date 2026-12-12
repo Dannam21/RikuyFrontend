@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { Check, ChevronDown, Info } from 'lucide-react'
 import MascotBubble from '../../components/MascotBubble'
 import { MASCOTA } from '../../data/mascotas'
-import { ACCIONES_GENERALES, ICONO_ACCION, armarPlan } from '../../data/acciones'
+import { ACCIONES_GENERALES, ICONO_ACCION, armarPlan, type ModoInspeccion } from '../../data/acciones'
+import { ACCIONES_GENERALES_INUNDACION } from '../../data/inundacion'
 import type { ResultadoAnalisis } from '../../services/analisis'
 
 const PRIORIDAD = {
@@ -20,10 +21,22 @@ type ActionPlanStepProps = {
   onDone: () => void
   /** Guardar los hallazgos como pendientes y salir */
   onLater: () => void
+  modo?: ModoInspeccion
 }
 
-export default function ActionPlanStep({ resultado, ambiente, hechas, onChange, onDone, onLater }: ActionPlanStepProps) {
-  const tareas = useMemo(() => armarPlan(resultado.hallazgos), [resultado.hallazgos])
+export default function ActionPlanStep({
+  resultado,
+  ambiente,
+  hechas,
+  onChange,
+  onDone,
+  onLater,
+  modo = 'casa',
+}: ActionPlanStepProps) {
+  const tareas = useMemo(() => armarPlan(resultado.hallazgos, modo), [resultado.hallazgos, modo])
+  const generales = modo === 'inundacion' ? ACCIONES_GENERALES_INUNDACION : ACCIONES_GENERALES
+  const tituloGenerales =
+    modo === 'inundacion' ? 'Qué hacer después de las lluvias' : 'Recomendaciones del Minsa para toda la casa'
   const [verGenerales, setVerGenerales] = useState(false)
 
   const total = tareas.length
@@ -105,12 +118,12 @@ export default function ActionPlanStep({ resultado, ambiente, hechas, onChange, 
           onClick={() => setVerGenerales((v) => !v)}
         >
           <Info aria-hidden="true" />
-          <span>Recomendaciones del Minsa para toda la casa</span>
+          <span>{tituloGenerales}</span>
           <ChevronDown className={`general__chev ${verGenerales ? 'general__chev--open' : ''}`} aria-hidden="true" />
         </button>
         {verGenerales && (
           <ol className="general__list">
-            {ACCIONES_GENERALES.map(({ tipo, titulo, texto, icon: Icon }, i) => (
+            {generales.map(({ tipo, titulo, texto, icon: Icon }, i) => (
               <li key={tipo} className="general__item">
                 <span className="general__n">{i + 1}</span>
                 <Icon className="general__icon" aria-hidden="true" />
@@ -141,7 +154,15 @@ export default function ActionPlanStep({ resultado, ambiente, hechas, onChange, 
 
 /** "el patio", "la azotea", "el baño"… */
 function articulo(ambiente: string) {
-  const femeninos = ['azotea', 'cocina', 'lavandería', 'cochera']
   const a = ambiente.toLowerCase()
+  const especiales: Record<string, string> = {
+    'desagües y canaletas': 'los desagües y canaletas',
+    'pisos de la casa': 'los pisos de la casa',
+    'frente y alrededores': 'el frente y alrededores',
+    'patio y charcos': 'el patio',
+    'techo y azotea': 'el techo y la azotea',
+  }
+  if (especiales[a]) return especiales[a]
+  const femeninos = ['azotea', 'cocina', 'lavandería', 'cochera']
   return `${femeninos.includes(a) ? 'la' : 'el'} ${a}`
 }

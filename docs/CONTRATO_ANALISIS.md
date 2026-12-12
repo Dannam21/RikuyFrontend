@@ -17,7 +17,10 @@ de backend arme el endpoint como prefiera. El frontend no llama al modelo direct
 
 - La foto llega reducida a 1280 px en su lado mayor (normalmente 150–400 KB).
 - `ambiente` es uno de: Patio, Azotea, Cocina, Baño, Lavandería, Jardín, Cochera, Depósito.
-- `contexto` es `inspeccion` (primera foto) o `verificacion` (foto tomada después de corregir).
+  En modo inundación: Patio y charcos, Techo y azotea, Desagües y canaletas, Pisos de la casa, Frente y alrededores.
+- `contexto` es `inspeccion` (primera foto de un ambiente), `inundacion` (primera foto después de lluvias
+  fuertes o una inundación: interesa sobre todo el agua estancada en pisos, techos, charcos y desagües)
+  o `verificacion` (foto tomada después de corregir).
   El backend puede usar el mismo análisis para ambos; el frontend decide si quedó corregido
   (ver "Verificación" más abajo).
 
@@ -73,3 +76,9 @@ El frontend envía la foto "después" al mismo endpoint con `"contexto": "verifi
 - **Corregido:** la respuesta no trae hallazgos `con_agua` ni `destapado`.
 - **Revisa a mano:** solo trae hallazgos `incierto`. La persona confirma si quedó bien.
 - **No corregido:** trae al menos un hallazgo `con_agua` o `destapado`.
+
+## Modo casa inundada
+
+Mismo endpoint y mismo formato de respuesta. En `objeto` conviene usar palabras como
+"charco", "agua estancada", "canaleta" o "desagüe": el frontend las usa para elegir la recomendación
+(sacar el agua, destapar el desagüe, etc.). `con_agua` significa que se ve agua estancada.

@@ -7,6 +7,7 @@ import {
   nombreModelo,
   type EstadoHallazgo,
   type Hallazgo,
+  type Contexto,
   type ResultadoAnalisis,
 } from '../../services/analisis'
 import type { FotoPreparada } from '../../utils/foto'
@@ -30,6 +31,7 @@ type AnalysisStepProps = {
   previo?: ResultadoAnalisis | null
   /** Se llama cuando termina el análisis (para guardarlo) */
   onResult?: (resultado: ResultadoAnalisis) => void
+  contexto?: Contexto
 }
 
 type Estado =
@@ -37,7 +39,7 @@ type Estado =
   | { tipo: 'error'; mensaje: string }
   | { tipo: 'listo'; resultado: ResultadoAnalisis }
 
-export default function AnalysisStep({ foto, ambiente, onRetakePhoto, onNext, onClean, previo, onResult }: AnalysisStepProps) {
+export default function AnalysisStep({ foto, ambiente, onRetakePhoto, onNext, onClean, previo, onResult, contexto = 'inspeccion' }: AnalysisStepProps) {
   const [estado, setEstado] = useState<Estado>(previo ? { tipo: 'listo', resultado: previo } : { tipo: 'cargando' })
   /** Foto ya analizada (evita llamar dos veces al modelo, también en modo estricto de React) */
   const analizadaRef = useRef<string | null>(previo ? foto.base64 : null)
@@ -50,7 +52,7 @@ export default function AnalysisStep({ foto, ambiente, onRetakePhoto, onNext, on
     setEstado({ tipo: 'cargando' })
     setPasoCarga(0)
     try {
-      const resultado = await analizarFoto(foto.base64, ambiente)
+      const resultado = await analizarFoto(foto.base64, ambiente, contexto)
       if (pedido === pedidoRef.current) {
         setEstado({ tipo: 'listo', resultado })
         onResult?.(resultado)
@@ -60,7 +62,7 @@ export default function AnalysisStep({ foto, ambiente, onRetakePhoto, onNext, on
       if (pedido === pedidoRef.current)
         setEstado({ tipo: 'error', mensaje: 'No pudimos analizar la foto. Revisa tu conexión e inténtalo otra vez.' })
     }
-  }, [foto.base64, ambiente, onResult])
+  }, [foto.base64, ambiente, onResult, contexto])
 
   useEffect(() => {
     if (analizadaRef.current === foto.base64) return

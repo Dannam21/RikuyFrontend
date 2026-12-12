@@ -66,8 +66,12 @@ function validarCaja(c: unknown): Hallazgo['caja'] {
   return [y1, x1, y2, x2]
 }
 
-/** "inspeccion": primera foto. "verificacion": foto después de corregir. */
-export type Contexto = 'inspeccion' | 'verificacion'
+/**
+ * "inspeccion": primera foto de un ambiente.
+ * "inundacion": primera foto después de lluvias fuertes o una inundación.
+ * "verificacion": foto después de corregir.
+ */
+export type Contexto = 'inspeccion' | 'inundacion' | 'verificacion'
 
 /** Envía la foto al backend del equipo. */
 async function llamarBackend(base64: string, ambiente: string, contexto: Contexto): Promise<ResultadoAnalisis> {
@@ -88,6 +92,35 @@ async function resultadoDemo(ambiente: string, contexto: Contexto): Promise<Resu
     return {
       hallazgos: [],
       resumen: 'Ya no se ven recipientes con agua ni destapados.',
+      modelo: 'demo',
+      demo: true,
+    }
+  }
+  if (contexto === 'inundacion') {
+    return {
+      hallazgos: [
+        {
+          id: 'h1',
+          objeto: 'Charco de agua estancada',
+          estado: 'con_agua',
+          explicacion: 'Quedó agua de lluvia acumulada en el piso.',
+          caja: [700, 80, 990, 640],
+        },
+        {
+          id: 'h2',
+          objeto: 'Balde con agua de lluvia',
+          estado: 'con_agua',
+          explicacion: 'Está destapado y se llenó con la lluvia.',
+          caja: [330, 120, 980, 560],
+        },
+        {
+          id: 'h3',
+          objeto: 'Desagüe',
+          estado: 'incierto',
+          explicacion: 'No se ve si está tapado con hojas o basura.',
+        },
+      ],
+      resumen: 'Quedó agua estancada que puede convertirse en criadero del zancudo.',
       modelo: 'demo',
       demo: true,
     }

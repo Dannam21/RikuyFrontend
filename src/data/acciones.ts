@@ -1,4 +1,4 @@
-import { Brush, CookingPot, FlipVertical2, Trash2, Umbrella } from 'lucide-react'
+import { Brush, CookingPot, FlipVertical2, Shovel, Trash2, Umbrella, Waves } from 'lucide-react'
 import type { IconType } from './ambientes'
 import type { Hallazgo } from '../services/analisis'
 
@@ -6,7 +6,7 @@ import type { Hallazgo } from '../services/analisis'
  * Acciones para eliminar criaderos, basadas en los mensajes de prevención del Minsa
  * (tapar, lavar y escobillar, voltear y eliminar). Revisar el texto con material oficial.
  */
-export type TipoAccion = 'tapar' | 'lavar' | 'voltear' | 'eliminar' | 'guardar'
+export type TipoAccion = 'tapar' | 'lavar' | 'voltear' | 'eliminar' | 'guardar' | 'drenar' | 'destapar'
 
 export const ACCIONES_GENERALES: { tipo: TipoAccion; titulo: string; texto: string; icon: IconType }[] = [
   { tipo: 'tapar', titulo: 'Tapar', texto: 'Cubre bien los recipientes donde guardas agua.', icon: CookingPot },
@@ -21,6 +21,8 @@ export const ICONO_ACCION: Record<TipoAccion, IconType> = {
   voltear: FlipVertical2,
   eliminar: Trash2,
   guardar: Umbrella,
+  drenar: Waves,
+  destapar: Shovel,
 }
 
 export type Tarea = {
@@ -42,10 +44,39 @@ const contiene = (texto: string, palabras: string[]) => {
   return palabras.some((p) => t.includes(p))
 }
 
+export type ModoInspeccion = 'casa' | 'inundacion'
+
+/** Reglas extra para agua de lluvia o inundación (charcos, canaletas, techos). */
+function tareaInundacion(h: Hallazgo, base: Omit<Tarea, 'tipo' | 'titulo' | 'detalle'>): Tarea | null {
+  const obj = h.objeto
+  if (contiene(obj, ['canaleta', 'desagüe', 'desague', 'sumidero', 'alcantarilla', 'zanja'])) {
+    return {
+      ...base,
+      tipo: 'destapar',
+      titulo: 'Destápalo y límpialo',
+      detalle: 'Saca hojas, tierra y basura para que el agua corra y no se quede empozada.',
+    }
+  }
+  if (contiene(obj, ['charco', 'estancada', 'empozad', 'piso', 'techo', 'azotea', 'hueco', 'inund'])) {
+    return {
+      ...base,
+      tipo: 'drenar',
+      titulo: 'Saca el agua estancada',
+      detalle: 'Barre o retira el agua. Si se forma en un hueco, rellénalo con tierra para que no vuelva a juntarse.',
+    }
+  }
+  return null
+}
+
 /** Arma la tarea recomendada para un hallazgo según el tipo de objeto y su estado. */
-function tareaPara(h: Hallazgo, numero: number): Tarea {
+function tareaPara(h: Hallazgo, numero: number, modo: ModoInspeccion): Tarea {
   const base = { id: `t-${h.id}`, hallazgoId: h.id, numero, objeto: h.objeto, estado: h.estado }
   const obj = h.objeto
+
+  if (modo === 'inundacion') {
+    const t = tareaInundacion(h, base)
+    if (t) return t
+  }
 
   if (contiene(obj, ['llanta', 'neumático', 'neumatico'])) {
     return {
@@ -98,9 +129,9 @@ function tareaPara(h: Hallazgo, numero: number): Tarea {
 }
 
 /** Plan ordenado: primero lo que tiene agua, luego lo destapado y al final lo incierto. */
-export function armarPlan(hallazgos: Hallazgo[]): Tarea[] {
+export function armarPlan(hallazgos: Hallazgo[], modo: ModoInspeccion = 'casa'): Tarea[] {
   const orden: Record<Hallazgo['estado'], number> = { con_agua: 0, destapado: 1, incierto: 2 }
   return hallazgos
-    .map((h, i) => tareaPara(h, i + 1))
+    .map((h, i) => tareaPara(h, i + 1, modo))
     .sort((a, b) => orden[a.estado] - orden[b.estado])
 }

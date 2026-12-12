@@ -1229,3 +1229,18 @@
 .insp__actions .btn__arrow {
   position: static;
 }
+
+/* =========================================================
+   Modo casa inundada
+   ========================================================= */
+.insp-intro--rain .login__title-pill {
+  background: linear-gradient(90deg, #4c9be0, #2b77c2);
+  box-shadow: 0 6px 16px rgba(43, 119, 194, 0.25);
+}
+.done__stats--single {
+  grid-template-columns: minmax(0, 220px);
+  justify-content: center;
+}
+.done__stats--single .done__stat svg {
+  color: #2b77c2;
+}
