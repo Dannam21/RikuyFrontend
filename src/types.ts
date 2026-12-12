@@ -24,3 +24,16 @@ export type Hogar = {
   hayAdultosMayores: boolean
   ambientes: AmbienteId[]
 }
+
+export type EstadoAmbiente = 'pendiente' | 'hallazgos' | 'limpio'
+
+export type Progreso = {
+  /** Estado de cada ambiente marcado en el hogar */
+  estados: Partial<Record<AmbienteId, EstadoAmbiente>>
+  /** Hallazgos pendientes por ambiente (para mostrar "2 por corregir") */
+  pendientes: Partial<Record<AmbienteId, number>>
+  /** Fecha ISO de la última revisión completa */
+  ultimaRevision: string | null
+  /** Semanas seguidas con la casa revisada */
+  racha: number
+}
