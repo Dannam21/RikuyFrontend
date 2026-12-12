@@ -19,7 +19,7 @@ import {
 import Logo from '../components/Logo'
 import { AMBIENTE_POR_ID } from '../data/ambientes'
 import { FUENTE_RIESGO } from '../data/distritos'
-import mascota from '../assets/mascota.png'
+import { MASCOTA } from '../data/mascotas'
 import { esAlertaActiva, obtenerAlerta } from '../services/alertas'
 import { DIAS_ENTRE_REVISIONES } from '../utils/recordatorios'
 import './Alerts.css'
@@ -170,7 +170,7 @@ export default function Dashboard({
                   <Camera aria-hidden="true" /> {ctaTexto}
                 </button>
               </div>
-              <img className="hero-card__mascot" src={mascota} alt="" aria-hidden="true" />
+              <img className="hero-card__mascot" src={MASCOTA.lupa} alt="" aria-hidden="true" />
             </section>
 
             {/* Ambientes */}

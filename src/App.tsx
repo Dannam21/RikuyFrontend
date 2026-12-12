@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import HomeSetup from './pages/HomeSetup'
@@ -39,6 +39,15 @@ export default function App() {
     typeof window !== 'undefined' && window.location.hash === '#panel' ? 'panel' : 'login',
   )
   const [nombre, setNombre] = useState('')
+  // También si se escribe #panel en la dirección con la app ya abierta
+  useEffect(() => {
+    const onHash = () => {
+      if (window.location.hash === '#panel') setScreen('panel')
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
   const [hogar, setHogar] = useState<Hogar | null>(() => leer<Hogar>(HOGAR_KEY))
   const [progreso, setProgreso] = useState<Progreso>(() => leer<Progreso>(PROGRESO_KEY) ?? PROGRESO_VACIO)
   const [ambienteInicial, setAmbienteInicial] = useState<AmbienteId | undefined>()

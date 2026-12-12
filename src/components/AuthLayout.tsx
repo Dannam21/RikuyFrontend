@@ -3,7 +3,7 @@ import { ChevronLeft } from 'lucide-react'
 import Logo from './Logo'
 import ShieldBadge from './ShieldBadge'
 import HousesBackground from './HousesBackground'
-import mascota from '../assets/mascota.png'
+import { MASCOTA } from '../data/mascotas'
 import '../pages/Auth.css'
 
 type AuthLayoutProps = {
@@ -44,7 +44,7 @@ export default function AuthLayout({ title, highlight, subtitle, onBack, childre
           <div className="login__mascot-wrap">
             <img
               className="login__mascot"
-              src={mascota}
+              src={MASCOTA.lupa}
               alt="Mascota de Rikuy: un zancudo explorador con gorra verde y lupa"
             />
           </div>

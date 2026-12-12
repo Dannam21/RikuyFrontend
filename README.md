@@ -209,3 +209,12 @@ Reutiliza el mismo ciclo de 4 pasos (`Inspection` con `modo="inundacion"`), con:
 - El mapa es **esquemático** (posiciones aproximadas), no un mapa geográfico.
 - Las visitas programadas se guardan por ahora en el navegador.
 - Las opciones Zonas, Reportes, Visitas y Equipos del menú están marcadas como "Pronto".
+
+## Revisión de calidad (emulada)
+
+Se recorrieron todas las pantallas con datos largos (nombre y distrito extensos) en:
+320×568, 360×740, 390×844, horizontal 740×360 y laptop 1366×768, revisando desbordes horizontales,
+textos cortados, botones con área táctil menor a 44 px y errores en consola. También se probó la carga con
+3G lenta (400 kbps, 400 ms): el login aparece en ~3 s y antes se ve una pantalla de carga.
+
+Pendiente: probar en celulares reales (Android de gama baja y iPhone), con la cámara real y conexión real.

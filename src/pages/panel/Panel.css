@@ -602,3 +602,19 @@
     min-width: 0;
   }
 }
+
+/* Celulares chicos: el botón de salir no se encoge y el nombre del usuario cede espacio */
+.panel__exit--mobile {
+  flex: none;
+}
+.panel__user {
+  min-width: 0;
+  white-space: nowrap;
+}
+@media (max-width: 360px) {
+  .panel__user span,
+  .panel__user {
+    font-size: 0.8rem;
+    padding: 8px 10px;
+  }
+}

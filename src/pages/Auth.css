@@ -668,3 +668,17 @@
     width: calc(100% + 160px);
   }
 }
+
+/* Enlaces de texto: área táctil de al menos 44 px de alto para tocarlos fácil con el dedo */
+.link,
+.risk-mini__link,
+.setup-done__edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 4px;
+}
+.divider .link {
+  min-height: 44px;
+}

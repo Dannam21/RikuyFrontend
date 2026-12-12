@@ -393,7 +393,7 @@
 .analysis-photo__inner img {
   display: block;
   max-width: 100%;
-  max-height: 46dvh;
+  max-height: max(46dvh, 240px);
   width: auto;
   height: auto;
 }

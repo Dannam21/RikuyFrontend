@@ -12,6 +12,8 @@ import {
   ThermometerSun,
 } from 'lucide-react'
 import { LINEA_113, SIGNOS_ALARMA } from '../data/signosAlarma'
+import { MASCOTA } from '../data/mascotas'
+import MascotBubble from '../components/MascotBubble'
 import type { Distrito } from '../types'
 import './HomeSetup.css'
 import './Dashboard.css'
@@ -80,6 +82,17 @@ export default function FeverHelp({ distrito, onBack }: FeverHelpProps) {
           <h1 className="setup__title">¿Alguien tiene fiebre?</h1>
           <span className="setup__header-spacer" />
         </header>
+
+        {/* Mascota: cambia a la de sirena cuando se marca un signo de alarma */}
+        <MascotBubble img={hayAlarma ? MASCOTA.alerta : MASCOTA.duda} className="fever__mascot">
+          {hayAlarma ? (
+            <>
+              <strong>¡Es un signo de alarma!</strong> Ve hoy mismo al establecimiento de salud.
+            </>
+          ) : (
+            'Podría ser dengue. Revisemos juntos si hay signos de alarma.'
+          )}
+        </MascotBubble>
 
         {/* Mensaje principal */}
         <section className="fever-banner" role="note">

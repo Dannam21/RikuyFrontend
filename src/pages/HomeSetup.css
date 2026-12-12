@@ -749,3 +749,10 @@
     box-shadow: 0 6px 18px rgba(31, 111, 48, 0.14);
   }
 }
+
+/* Mientras la lista de distritos está abierta, queda por encima del botón fijo de abajo
+   (en celulares chicos el botón la tapaba y no se podía elegir la opción) */
+.setup__step:has(.picker__list) {
+  position: relative;
+  z-index: 5;
+}

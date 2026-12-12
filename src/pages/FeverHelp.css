@@ -303,3 +303,23 @@
     font-size: 0.98rem;
   }
 }
+
+/* Mascota de la pantalla de fiebre */
+.fever__mascot {
+  margin-bottom: 12px;
+}
+.fever__mascot .mascot-bubble__text strong {
+  display: block;
+  color: #b8262b;
+}
+@media (min-width: 960px) {
+  .fever .mascot-bubble__img {
+    display: block;
+  }
+  .fever .mascot-bubble__text::before {
+    display: block;
+  }
+  .fever__mascot {
+    max-width: 640px;
+  }
+}

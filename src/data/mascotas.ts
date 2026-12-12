@@ -1,11 +1,11 @@
-import lupa from '../assets/mascota/lupa.png'
-import ok from '../assets/mascota/ok.png'
-import duda from '../assets/mascota/duda.png'
-import checklist from '../assets/mascota/checklist.png'
-import binoculares from '../assets/mascota/binoculares.png'
-import escudo from '../assets/mascota/escudo.png'
-import alerta from '../assets/mascota/alerta.png'
-import megafono from '../assets/mascota/megafono.png'
+import lupa from '../assets/mascota/lupa.webp'
+import ok from '../assets/mascota/ok.webp'
+import duda from '../assets/mascota/duda.webp'
+import checklist from '../assets/mascota/checklist.webp'
+import binoculares from '../assets/mascota/binoculares.webp'
+import escudo from '../assets/mascota/escudo.webp'
+import alerta from '../assets/mascota/alerta.webp'
+import megafono from '../assets/mascota/megafono.webp'
 
 /** Poses de la mascota para el ciclo de inspección. */
 export const MASCOTA = {
