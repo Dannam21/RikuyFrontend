@@ -2,6 +2,8 @@ import lupa from '../assets/mascota/lupa.png'
 import ok from '../assets/mascota/ok.png'
 import duda from '../assets/mascota/duda.png'
 import checklist from '../assets/mascota/checklist.png'
+import binoculares from '../assets/mascota/binoculares.png'
+import escudo from '../assets/mascota/escudo.png'
 
 /** Poses de la mascota para el ciclo de inspección. */
 export const MASCOTA = {
@@ -13,4 +15,8 @@ export const MASCOTA = {
   duda,
   /** Con lista: plan de acción */
   checklist,
+  /** Con binoculares: mientras la IA analiza */
+  binoculares,
+  /** Con escudo: casa sin criaderos */
+  escudo,
 }

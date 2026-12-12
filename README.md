@@ -31,6 +31,10 @@ src/
   components/DotStepper.tsx    # Puntos de los 4 pasos del ciclo
   data/mascotas.ts             # Poses de la mascota nueva (lupa, ok, duda, checklist)
   utils/foto.ts                # Reduce la foto y la deja lista para enviar a Gemma
+  pages/inspeccion/AnalysisStep.tsx  # Paso 2: análisis, cajas sobre la foto y hallazgos
+  services/analisis.ts         # Envía la foto al backend, valida la respuesta y modo demo
+docs/CONTRATO_ANALISIS.md      # Qué envía el frontend y qué espera del backend
+.env.example                   # URL del backend de análisis
   pages/FeverHelp.tsx          # ¿Alguien tiene fiebre? (signos de alarma, mapa, Línea 113)
   pages/FeverHelp.css
   data/signosAlarma.ts         # Signos de alarma del Minsa y datos de la Línea 113
@@ -114,13 +118,24 @@ localStorage.setItem('rikuy:progreso', JSON.stringify({
 
 ## Ciclo de inspección
 
-Versión actual: **parte 1 de 4** (inspección guiada).
+Versión actual: **parte 2 de 4** (análisis con IA).
 
 1. **Inspección guiada** ✅ — elegir ambiente y tomar o subir la foto.
-2. Análisis con IA — pendiente (Gemma).
+2. **Análisis con IA** ✅ — pantalla de análisis y resultados (con modo demo hasta que el backend esté listo).
 3. Plan de acción — pendiente.
 4. Verificación — pendiente.
 
 La foto se reduce a 1280 px y se convierte a JPEG (`utils/foto.ts`). El objeto resultante
 incluye `base64`, que es lo que se enviará al modelo en la parte 2.
 En celular, "Toma una foto" abre la cámara trasera; en laptop abre el selector de archivos.
+
+## Conectar el backend de análisis (paso 2 del ciclo)
+
+El frontend no llama al modelo directamente. Envía la foto al endpoint del backend y muestra
+lo que responda. El formato acordado está en `docs/CONTRATO_ANALISIS.md`.
+
+- **Sin backend todavía:** funciona en **modo demo** con un resultado de ejemplo, y la pantalla lo avisa.
+- **Con backend:** copien `.env.example` como `.env`, pongan la URL en `VITE_ANALISIS_URL`
+  y reinicien `npm run dev`.
+
+Si el backend no manda cajas (`caja`), la pantalla igual muestra la lista numerada de hallazgos.

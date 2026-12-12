@@ -16,6 +16,8 @@ import MascotBubble from '../../components/MascotBubble'
 import { AMBIENTE_POR_ID } from '../../data/ambientes'
 import { MASCOTA } from '../../data/mascotas'
 import { prepararFoto, type FotoPreparada } from '../../utils/foto'
+import type { ResultadoAnalisis } from '../../services/analisis'
+import AnalysisStep from './AnalysisStep'
 import type { AmbienteId, EstadoAmbiente, Hogar, Progreso } from '../../types'
 import '../HomeSetup.css'
 import '../Dashboard.css'
@@ -30,7 +32,7 @@ const ESTADO_CHIP: Record<EstadoAmbiente, string | null> = {
   limpio: 'Limpio',
 }
 
-type Vista = 'elegir' | 'foto' | 'analisis'
+type Vista = 'elegir' | 'foto' | 'analisis' | 'plan'
 
 type InspectionProps = {
   hogar: Hogar
@@ -48,6 +50,7 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onExit }:
   const [foto, setFoto] = useState<FotoPreparada | null>(null)
   const [procesando, setProcesando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [resultado, setResultado] = useState<ResultadoAnalisis | null>(null)
 
   const camaraRef = useRef<HTMLInputElement>(null)
   const galeriaRef = useRef<HTMLInputElement>(null)
@@ -60,11 +63,12 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onExit }:
   }, [foto])
 
   const amb = AMBIENTE_POR_ID[ambiente]
-  const paso = vista === 'analisis' ? 1 : 0
+  const paso = vista === 'plan' ? 2 : vista === 'analisis' ? 1 : 0
 
   function volver() {
     setError(null)
-    if (vista === 'analisis') setVista('foto')
+    if (vista === 'plan') setVista('analisis')
+    else if (vista === 'analisis') setVista('foto')
     else if (vista === 'foto') setVista('elegir')
     else onExit()
   }
@@ -77,6 +81,7 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onExit }:
     setProcesando(true)
     try {
       setFoto(await prepararFoto(file))
+      setResultado(null) // foto nueva: hay que analizarla de nuevo
     } catch {
       setError('No pudimos leer esa imagen. Intenta con otra foto.')
     } finally {
@@ -85,11 +90,14 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onExit }:
   }
 
   function cambiarAmbiente(id: AmbienteId) {
-    if (id !== ambiente) setFoto(null)
+    if (id !== ambiente) {
+      setFoto(null)
+      setResultado(null)
+    }
     setAmbiente(id)
   }
 
-  const titulo = vista === 'analisis' ? 'Análisis con IA' : 'Inspección guiada'
+  const titulo = vista === 'plan' ? 'Plan de acción' : vista === 'analisis' ? 'Análisis con IA' : 'Inspección guiada'
 
   return (
     <main className="dash insp">
@@ -255,19 +263,36 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onExit }:
           </div>
         )}
 
-        {/* ---------- 2. Análisis (siguiente versión) ---------- */}
+        {/* ---------- 2. Análisis con IA ---------- */}
         {vista === 'analisis' && foto && (
-          <div key="analisis" className="insp__view">
-            <MascotBubble img={MASCOTA.lupa}>¡Analicemos esta imagen!</MascotBubble>
-            <figure className="shot shot--photo">
-              <img src={foto.url} alt={`Foto de ${amb.nombre}`} />
-              <span className="shot__corners" aria-hidden="true" />
-            </figure>
+          <AnalysisStep
+            key={foto.url}
+            foto={foto}
+            ambiente={amb.nombre}
+            previo={resultado}
+            onResult={setResultado}
+            onRetakePhoto={() => setVista('foto')}
+            onOtherRoom={() => {
+              setFoto(null)
+              setResultado(null)
+              setVista('elegir')
+            }}
+            onNext={(r) => {
+              setResultado(r)
+              setVista('plan')
+            }}
+          />
+        )}
+
+        {/* ---------- 3. Plan de acción (siguiente versión) ---------- */}
+        {vista === 'plan' && (
+          <div key="plan" className="insp__view">
+            <MascotBubble img={MASCOTA.checklist}>Ahora veamos qué hacer.</MascotBubble>
             <div className="insp-soon" role="status">
               <AlertTriangle aria-hidden="true" />
               <p>
-                <strong>Próxima versión:</strong> aquí aparecerá el análisis con Gemma y los recipientes
-                detectados.
+                <strong>Próxima versión:</strong> aquí aparecerá el plan de acción con las
+                recomendaciones del Minsa para {resultado?.hallazgos.length ?? 0} recipientes.
               </p>
             </div>
           </div>
