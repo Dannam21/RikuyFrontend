@@ -14,9 +14,11 @@ type LoginProps = {
   onLogin: (data: LoginData) => Promise<void>
   onCreateAccount?: () => void
   onForgotPassword?: () => void
+  /** Acceso al panel para promotores de salud */
+  onOpenPanel?: () => void
 }
 
-export default function Login({ onLogin, onCreateAccount, onForgotPassword }: LoginProps) {
+export default function Login({ onLogin, onCreateAccount, onForgotPassword, onOpenPanel }: LoginProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(true)
@@ -112,6 +114,12 @@ export default function Login({ onLogin, onCreateAccount, onForgotPassword }: Lo
         <button type="button" className="btn btn--outline" onClick={onCreateAccount}>
           <UserPlus aria-hidden="true" /> Crear una cuenta
         </button>
+
+        {onOpenPanel && (
+          <button type="button" className="link login__promoter" onClick={onOpenPanel}>
+            ¿Eres promotor de salud? Entra al panel comunitario
+          </button>
+        )}
       </form>
     </AuthLayout>
   )

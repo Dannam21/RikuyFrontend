@@ -495,6 +495,13 @@
   font-size: 1.02rem;
 }
 
+.login__promoter {
+  align-self: center;
+  margin-top: 2px;
+  font-size: 0.95rem;
+  text-align: center;
+}
+
 /* Utilidades */
 .sr-only {
   position: absolute;

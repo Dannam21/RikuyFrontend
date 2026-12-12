@@ -4,10 +4,12 @@ import Register from './pages/Register'
 import HomeSetup from './pages/HomeSetup'
 import Dashboard from './pages/Dashboard'
 import FeverHelp from './pages/FeverHelp'
+import Alerts from './pages/Alerts'
+import CommunityPanel from './pages/panel/CommunityPanel'
 import Inspection from './pages/inspeccion/Inspection'
 import type { AmbienteId, Hogar, Progreso } from './types'
 
-type Screen = 'login' | 'register' | 'setup' | 'home' | 'fever' | 'inspection' | 'flood'
+type Screen = 'login' | 'register' | 'setup' | 'home' | 'fever' | 'inspection' | 'flood' | 'alerts' | 'panel'
 
 const HOGAR_KEY = 'rikuy:hogar'
 const PROGRESO_KEY = 'rikuy:progreso'
@@ -32,7 +34,10 @@ function guardar(key: string, valor: unknown) {
 }
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('login')
+  // Con #panel en la URL se abre directo el panel para promotores (útil en la demo)
+  const [screen, setScreen] = useState<Screen>(() =>
+    typeof window !== 'undefined' && window.location.hash === '#panel' ? 'panel' : 'login',
+  )
   const [nombre, setNombre] = useState('')
   const [hogar, setHogar] = useState<Hogar | null>(() => leer<Hogar>(HOGAR_KEY))
   const [progreso, setProgreso] = useState<Progreso>(() => leer<Progreso>(PROGRESO_KEY) ?? PROGRESO_VACIO)
@@ -88,6 +93,31 @@ export default function App() {
     )
   }
 
+  if (screen === 'panel') {
+    return (
+      <CommunityPanel
+        onExit={() => {
+          if (window.location.hash === '#panel') history.replaceState(null, '', window.location.pathname)
+          setScreen('login')
+        }}
+      />
+    )
+  }
+
+  if (screen === 'alerts' && hogar) {
+    return (
+      <Alerts
+        distrito={hogar.distrito}
+        onBack={() => setScreen('home')}
+        onInspect={() => {
+          setAmbienteInicial(undefined)
+          setScreen('inspection')
+        }}
+        onFever={() => setScreen('fever')}
+      />
+    )
+  }
+
   if (screen === 'flood' && hogar) {
     return (
       <Inspection
@@ -118,6 +148,7 @@ export default function App() {
         }}
         onFlooded={() => setScreen('flood')}
         onFever={() => setScreen('fever')}
+        onAlerts={() => setScreen('alerts')}
         onEditHome={() => setScreen('setup')}
         onLogout={() => setScreen('login')}
       />
@@ -137,6 +168,7 @@ export default function App() {
       }}
       onCreateAccount={() => setScreen('register')}
       onForgotPassword={() => console.log('Recuperar contraseña')}
+      onOpenPanel={() => setScreen('panel')}
     />
   )
 }

@@ -38,8 +38,19 @@ src/
   utils/progreso.ts            # Marca ambientes limpios o con hallazgos y calcula la racha
   data/inundacion.ts           # Zonas y recomendaciones del modo casa inundada
   data/acciones.ts             # Reglas para armar las tareas (tapar, lavar, voltear, eliminar)
-docs/CONTRATO_ANALISIS.md      # Qué envía el frontend y qué espera del backend
+docs/CONTRATO_ANALISIS.md      # Qué envía el frontend y qué espera del backend (análisis de fotos)
+docs/CONTRATO_ALERTAS.md       # Qué espera el frontend del backend (alertas por distrito)
+docs/CONTRATO_PANEL.md         # Qué espera el frontend del backend (panel para promotores)
 .env.example                   # URL del backend de análisis
+  pages/Alerts.tsx             # Alertas de tu zona (riesgo, tendencia, recordatorios)
+  pages/Alerts.css
+  services/alertas.ts          # Pide la alerta del distrito al backend (o modo demo)
+  utils/recordatorios.ts       # Frecuencia de revisión según el riesgo
+  pages/panel/CommunityPanel.tsx  # Panel para promotores (resumen, mapa, zonas, gráfico, acciones)
+  pages/panel/ZoneMap.tsx      # Mapa esquemático de zonas
+  pages/panel/ReportsChart.tsx # Gráfico de criaderos por semana
+  pages/panel/Panel.css
+  services/panel.ts            # Pide los datos del panel al backend (o modo demo)
   pages/FeverHelp.tsx          # ¿Alguien tiene fiebre? (signos de alarma, mapa, Línea 113)
   pages/FeverHelp.css
   data/signosAlarma.ts         # Signos de alarma del Minsa y datos de la Línea 113
@@ -177,3 +188,24 @@ Reutiliza el mismo ciclo de 4 pasos (`Inspection` con `modo="inundacion"`), con:
 - El análisis se envía con `contexto: "inundacion"` (ver el contrato).
 - Recomendaciones extra en el plan: sacar el agua estancada y destapar desagües y canaletas.
 - No cambia el estado de los ambientes del Inicio: es una revisión aparte, con su propio cierre.
+
+## Alertas de tu zona
+
+- Se abre con la **campanita** del Inicio (con punto rojo si hay alerta activa) o con "Ver alertas de mi zona".
+- Muestra el nivel de riesgo, la tendencia de casos, una explicación y la frecuencia de recordatorios
+  (alto: cada 3 días; medio y bajo: una vez por semana, en `utils/recordatorios.ts`).
+- **Sin backend:** modo demo con datos de ejemplo según el riesgo del distrito (+32 %, +8 %, -5 %),
+  y la pantalla lo avisa. **Con backend:** pongan la URL en `VITE_ALERTAS_URL` (ver `docs/CONTRATO_ALERTAS.md`).
+- Las notificaciones que llegan con la app cerrada son tarea del backend.
+
+## Panel para la comunidad (promotores de salud)
+
+- Se abre desde el login ("¿Eres promotor de salud? Entra al panel comunitario")
+  o directo con `#panel` al final de la URL (útil para la demo en laptop).
+- Incluye: tarjetas de resumen, mapa esquemático de zonas, zonas a priorizar con detalle,
+  gráfico de criaderos por semana (con tooltip) y acciones rápidas (programar visitas, descargar CSV).
+- **Sin backend:** datos de ejemplo con zonas genéricas ("Sector 1 · Norte"…), marcados como tales.
+  **Con backend:** URL en `VITE_PANEL_URL` (ver `docs/CONTRATO_PANEL.md`).
+- El mapa es **esquemático** (posiciones aproximadas), no un mapa geográfico.
+- Las visitas programadas se guardan por ahora en el navegador.
+- Las opciones Zonas, Reportes, Visitas y Equipos del menú están marcadas como "Pronto".

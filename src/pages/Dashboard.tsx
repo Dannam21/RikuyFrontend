@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   AlertTriangle,
+  Bell,
   CalendarClock,
   Camera,
   Check,
@@ -19,12 +20,12 @@ import Logo from '../components/Logo'
 import { AMBIENTE_POR_ID } from '../data/ambientes'
 import { FUENTE_RIESGO } from '../data/distritos'
 import mascota from '../assets/mascota.png'
+import { esAlertaActiva, obtenerAlerta } from '../services/alertas'
+import { DIAS_ENTRE_REVISIONES } from '../utils/recordatorios'
+import './Alerts.css'
 import type { AmbienteId, EstadoAmbiente, Hogar, NivelRiesgo, Progreso } from '../types'
 import './HomeSetup.css'
 import './Dashboard.css'
-
-/** Cada cuántos días conviene revisar la casa según el riesgo de la zona. */
-const DIAS_ENTRE_REVISIONES: Record<NivelRiesgo, number> = { alto: 3, medio: 7, bajo: 7 }
 
 const RIESGO_LABEL: Record<NivelRiesgo, string> = { alto: 'ALTO', medio: 'MEDIO', bajo: 'BAJO' }
 
@@ -41,6 +42,7 @@ type DashboardProps = {
   onStartInspection: (ambiente?: AmbienteId) => void
   onFlooded: () => void
   onFever: () => void
+  onAlerts: () => void
   onEditHome: () => void
   onLogout: () => void
 }
@@ -52,9 +54,23 @@ export default function Dashboard({
   onStartInspection,
   onFlooded,
   onFever,
+  onAlerts,
   onEditHome,
   onLogout,
 }: DashboardProps) {
+  const [alertaActiva, setAlertaActiva] = useState(false)
+
+  // Revisa si hay una alerta en el distrito para encender la campanita
+  useEffect(() => {
+    let vigente = true
+    obtenerAlerta(hogar.distrito)
+      .then((a) => vigente && setAlertaActiva(esAlertaActiva(a)))
+      .catch(() => vigente && setAlertaActiva(false))
+    return () => {
+      vigente = false
+    }
+  }, [hogar.distrito])
+
   const primero = nombre.trim().split(/\s+/)[0] ?? ''
   const primerNombre = primero.charAt(0).toUpperCase() + primero.slice(1)
   const riesgo = hogar.distrito.riesgo
@@ -90,7 +106,18 @@ export default function Dashboard({
         {/* Encabezado */}
         <header className="dash__header">
           <Logo className="dash__logo" />
-          <UserMenu onEditHome={onEditHome} onLogout={onLogout} />
+          <div className="dash__header-actions">
+            <button
+              type="button"
+              className={`bell ${alertaActiva ? 'bell--on' : ''}`}
+              onClick={onAlerts}
+              aria-label={alertaActiva ? 'Alertas de tu zona: hay una alerta nueva' : 'Alertas de tu zona'}
+            >
+              <Bell aria-hidden="true" />
+              {alertaActiva && <span className="bell__dot" aria-hidden="true" />}
+            </button>
+            <UserMenu onEditHome={onEditHome} onLogout={onLogout} />
+          </div>
         </header>
 
         <section className="dash__greeting">
@@ -203,6 +230,9 @@ export default function Dashboard({
               <p className="risk__source">
                 <Info aria-hidden="true" /> {FUENTE_RIESGO}
               </p>
+              <button type="button" className="risk-mini__link" onClick={onAlerts}>
+                Ver alertas de mi zona
+              </button>
             </section>
 
             <section className="mini-card streak">

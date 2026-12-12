@@ -1,0 +1,303 @@
+/* =========================================================
+   Alertas de tu zona · Rikuy
+   ========================================================= */
+
+.alerts__loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 40px;
+  font-weight: 800;
+  color: var(--verde-texto);
+}
+.alerts__loading svg {
+  width: 22px;
+  height: 22px;
+}
+
+.alerts__bubble .mascot-bubble__text strong {
+  display: block;
+  font-size: 1.25rem;
+}
+
+/* Nivel de riesgo */
+.zone-risk {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 22px;
+}
+.zone-risk--alto { background: #fdecec; --c: #e5484d; }
+.zone-risk--medio { background: #fff4df; --c: #e08a00; }
+.zone-risk--bajo { background: #e8f6e2; --c: #2e9e44; }
+.zone-risk__icon {
+  width: 46px;
+  height: 46px;
+  color: var(--c);
+  flex: none;
+}
+.zone-risk__body {
+  flex: 1;
+  min-width: 0;
+}
+.zone-risk__title {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 900;
+  color: var(--c);
+}
+.zone-risk__place {
+  margin: 2px 0 0;
+  font-weight: 700;
+  color: #3d3a36;
+}
+
+/* Barras de nivel */
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 40px;
+}
+.bars i {
+  width: 9px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.1);
+}
+.bars i:nth-child(1) { height: 40%; }
+.bars i:nth-child(2) { height: 70%; }
+.bars i:nth-child(3) { height: 100%; }
+.bars--bajo i:nth-child(1),
+.bars--medio i:nth-child(-n + 2),
+.bars--alto i {
+  background: var(--c);
+}
+
+/* Tendencia */
+.trend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: var(--sombra-suave);
+  --c: #6b746e;
+}
+.trend--up { --c: #e5484d; }
+.trend--down { --c: #2e9e44; }
+.trend__icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 12%, white);
+  color: var(--c);
+  flex: none;
+}
+.trend__icon svg {
+  width: 28px;
+  height: 28px;
+}
+.trend__body {
+  flex: 1;
+  min-width: 0;
+}
+.trend__value {
+  margin: 0;
+  font-size: 1.9rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--c);
+}
+.trend__text {
+  margin: 4px 0 0;
+  font-weight: 700;
+  color: #4b524d;
+}
+.trend__info {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: #f1f4f0;
+  color: #5b5f5c;
+  cursor: pointer;
+  flex: none;
+}
+.trend__info[aria-expanded='true'] {
+  background: #e3f3d3;
+  color: var(--verde);
+}
+.trend__info svg {
+  width: 22px;
+  height: 22px;
+}
+
+.explain {
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--sombra-suave);
+  font-weight: 600;
+  color: #4b524d;
+  line-height: 1.45;
+  animation: entrarDerecha 0.2s ease both;
+}
+.explain p {
+  margin: 0;
+}
+.explain__title {
+  margin-bottom: 4px !important;
+  font-weight: 900;
+  color: var(--verde-texto);
+}
+
+/* Recordatorios */
+.reminders {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: #eaf6e3;
+}
+.reminders__icon {
+  width: 44px;
+  height: 44px;
+  color: var(--verde);
+  flex: none;
+}
+.reminders__title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: var(--verde-texto);
+}
+.reminders__text {
+  margin: 2px 0 0;
+  font-weight: 600;
+  color: #3d4540;
+}
+.reminders__text strong {
+  color: var(--verde-oscuro);
+  font-weight: 900;
+}
+.reminders--alto .reminders__text strong {
+  color: #c62f34;
+}
+
+.alerts__source {
+  margin: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #7a807b;
+}
+
+.alerts__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.alerts__actions .btn--outline {
+  height: 54px;
+}
+
+/* ---------- Campanita del Inicio ---------- */
+.bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--verde-texto);
+  box-shadow: var(--sombra-suave);
+  cursor: pointer;
+}
+.bell svg {
+  width: 24px;
+  height: 24px;
+}
+.bell--on svg {
+  color: #c62f34;
+  animation: campana 2.4s ease-in-out infinite;
+  transform-origin: 50% 10%;
+}
+.bell__dot {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #e5484d;
+  border: 2px solid #fff;
+}
+.bell:focus-visible {
+  outline: 3px solid rgba(140, 198, 63, 0.6);
+  outline-offset: 3px;
+}
+.dash__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+@keyframes campana {
+  0%, 80%, 100% { transform: rotate(0); }
+  84% { transform: rotate(14deg); }
+  88% { transform: rotate(-12deg); }
+  92% { transform: rotate(8deg); }
+  96% { transform: rotate(-4deg); }
+}
+
+/* Aviso en la tarjeta de riesgo del Inicio */
+.risk-mini__link {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 900;
+  color: var(--riesgo);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bell--on svg,
+  .explain {
+    animation: none;
+  }
+}
+
+@media (min-width: 960px) {
+  /* La mascota también se ve en laptop */
+  .alerts .mascot-bubble__img {
+    display: block;
+  }
+  .alerts .mascot-bubble {
+    min-height: 120px;
+  }
+  .alerts .mascot-bubble__text::before {
+    display: block;
+  }
+  .alerts .setup__footer {
+    background: transparent;
+  }
+  .alerts__actions {
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+  }
+  .alerts__actions .btn {
+    flex: 0 1 300px;
+    margin-left: 0 !important;
+  }
+}
