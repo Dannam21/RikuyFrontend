@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import {
   ArrowRight,
+  Bug,
   Camera,
   Check,
   ChevronLeft,
@@ -25,6 +26,7 @@ import AnalysisStep from './AnalysisStep'
 import ActionPlanStep from './ActionPlanStep'
 import VerifyStep from './VerifyStep'
 import { marcarConHallazgos, marcarLimpio } from '../../utils/progreso'
+import { leerImpacto, registrarCorreccion } from '../../utils/impacto'
 import { useAtrasInterno } from '../../utils/navegacion'
 import type { AmbienteId, EstadoAmbiente, Hogar, Progreso } from '../../types'
 import '../HomeSetup.css'
@@ -133,6 +135,35 @@ export default function Inspection({
       setHechas([])
     }
     setAmbiente(id)
+  }
+
+  /** Corrección verificada: suma al impacto y guarda el antes/después */
+  async function registrarImpacto(despues: FotoPreparada | null) {
+    const hallazgos = resultado?.hallazgos ?? []
+    if (hallazgos.length === 0) return
+    const ciertos = hallazgos.filter((h) => h.estado !== 'incierto')
+    const corregidos = ciertos.length ? ciertos : hallazgos
+    try {
+      await registrarCorreccion({
+        lugar: amb.nombre,
+        ambiente: esInundacion ? undefined : (ambiente as AmbienteId),
+        modo,
+        criaderos: corregidos.length,
+        objetos: corregidos.map((h) => h.objeto),
+        antes: foto ?? undefined,
+        despues: despues ?? undefined,
+      })
+    } catch {
+      /* si falla el guardado, la inspección igual termina */
+    }
+  }
+
+  /** Verificación aprobada: registra el impacto y cierra el ambiente */
+  async function terminarCorregido(despues: FotoPreparada | null) {
+    setProcesando(true)
+    await registrarImpacto(despues)
+    setProcesando(false)
+    terminarLimpio()
   }
 
   /** El ambiente quedó limpio: guarda el progreso y muestra el cierre */
@@ -410,7 +441,7 @@ export default function Inspection({
             fotoAntes={foto}
             ambiente={amb.nombre}
             onBackToPlan={() => setVista('plan')}
-            onConfirmado={terminarLimpio}
+            onConfirmado={terminarCorregido}
           />
         )}
 
@@ -458,6 +489,7 @@ function FinInspeccion({
   const siguiente = hogar.ambientes.find((id) => progreso.estados[id] !== 'limpio')
   const todaLaCasa = limpios === total
   const nombre = AMBIENTE_POR_ID[ambiente].nombre
+  const [criaderos] = useState(() => leerImpacto().criaderos)
 
   return (
     <div key="fin" className="insp__view done">
@@ -469,7 +501,14 @@ function FinInspeccion({
           : 'Muy bien. Sigue con los demás ambientes para proteger a toda tu familia.'}
       </p>
 
-      <div className="done__stats">
+      <div className={`done__stats ${criaderos > 0 ? 'done__stats--tres' : ''}`}>
+        {criaderos > 0 && (
+          <div className="done__stat done__stat--bug">
+            <Bug aria-hidden="true" />
+            <strong>{criaderos}</strong>
+            <span>{criaderos === 1 ? 'criadero eliminado' : 'criaderos eliminados'}</span>
+          </div>
+        )}
         <div className="done__stat">
           <House aria-hidden="true" />
           <strong>

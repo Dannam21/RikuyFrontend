@@ -1244,3 +1244,12 @@
 .done__stats--single .done__stat svg {
   color: #2b77c2;
 }
+.done__stats--tres {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.done__stats--tres .done__stat strong {
+  font-size: 1.15rem;
+}
+.done__stat--bug svg {
+  color: #2e9e44;
+}

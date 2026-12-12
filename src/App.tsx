@@ -8,6 +8,8 @@ import FeverHelp from './pages/FeverHelp'
 import Alerts from './pages/Alerts'
 import CommunityPanel from './pages/panel/CommunityPanel'
 import Profile, { type Usuario } from './pages/Profile'
+import Impact from './pages/Impact'
+import { borrarImpacto } from './utils/impacto'
 import Inspection from './pages/inspeccion/Inspection'
 import { useNavegacion } from './utils/navegacion'
 import { cerrarSesion, guardarSesion, leerSesion } from './utils/sesion'
@@ -25,6 +27,7 @@ type Screen =
   | 'alerts'
   | 'panel'
   | 'profile'
+  | 'impacto'
 
 /** Pantallas que se pueden ver sin iniciar sesión */
 const PUBLICAS: Screen[] = ['login', 'register', 'forgot', 'panel']
@@ -244,12 +247,27 @@ export default function App() {
               /* sin almacenamiento */
             }
           }
+          borrarImpacto()
           setHogar(null)
           setProgreso(PROGRESO_VACIO)
           setUsuarioState({ nombre: '', email: '' })
           salir()
         }}
         onLogout={salir}
+      />
+    )
+  }
+
+  if (screen === 'impacto' && hogar) {
+    return (
+      <Impact
+        hogar={hogar}
+        progreso={progreso}
+        onBack={() => atras('home')}
+        onInspect={() => {
+          setAmbienteInicial(undefined)
+          ir('inspection')
+        }}
       />
     )
   }
@@ -272,6 +290,7 @@ export default function App() {
           ir('setup')
         }}
         onProfile={() => ir('profile')}
+        onImpact={() => ir('impacto')}
         onLogout={salir}
       />
     )

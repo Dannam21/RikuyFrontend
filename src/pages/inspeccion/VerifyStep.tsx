@@ -22,8 +22,8 @@ type VerifyStepProps = {
   fotoAntes: FotoPreparada
   ambiente: string
   onBackToPlan: () => void
-  /** El ambiente quedó limpio */
-  onConfirmado: () => void
+  /** El ambiente quedó limpio. Recibe la foto del "después" para la galería de impacto. */
+  onConfirmado: (despues: FotoPreparada | null) => void
 }
 
 type Estado =
@@ -168,7 +168,7 @@ export default function VerifyStep({ fotoAntes, ambiente, onBackToPlan, onConfir
 
         <div className="setup__footer insp__actions">
           {veredicto === 'ok' && (
-            <button type="button" className="btn btn--primary" onClick={onConfirmado}>
+            <button type="button" className="btn btn--primary" onClick={() => onConfirmado(despues)}>
               Finalizar inspección <ArrowRight className="btn__arrow" aria-hidden="true" />
             </button>
           )}
@@ -187,7 +187,7 @@ export default function VerifyStep({ fotoAntes, ambiente, onBackToPlan, onConfir
               <button type="button" className="btn btn--outline" onClick={otraFoto}>
                 <RefreshCw aria-hidden="true" /> Otra foto
               </button>
-              <button type="button" className="btn btn--primary" onClick={onConfirmado}>
+              <button type="button" className="btn btn--primary" onClick={() => onConfirmado(despues)}>
                 <CheckCircle2 aria-hidden="true" /> Ya lo revisé
               </button>
             </>

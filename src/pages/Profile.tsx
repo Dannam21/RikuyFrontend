@@ -256,7 +256,7 @@ export default function Profile({
         }}
       >
         <p>
-          Se borrarán tu hogar, tu avance y tus visitas guardadas en este navegador. Tendrás que configurar tu hogar
+          Se borrarán tu hogar, tu avance, tus fotos de antes y después y tus visitas guardadas en este navegador. Tendrás que configurar tu hogar
           otra vez. No se puede deshacer.
         </p>
       </ConfirmDialog>

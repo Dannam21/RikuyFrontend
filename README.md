@@ -26,6 +26,8 @@ src/
   components/CasaIlustrada.tsx # Casa en corte (SVG) que se pinta según el estado de cada ambiente
   utils/mision.ts              # Reglas de "Rikuy te guía": elige la misión de hoy
   services/mision.ts           # Gemma (vía backend) solo redacta el mensaje; si falla, texto de las reglas
+  utils/impacto.ts             # "Tu impacto": criaderos eliminados y galería antes/después (localStorage)
+  pages/Impact.tsx             # Pantalla de impacto con el comparador antes/después
   pages/Dashboard.tsx          # Inicio: riesgo, revisar mi casa, ambientes, racha, accesos
   pages/Dashboard.css
   data/ambientes.ts            # Catálogo de ambientes (nombre, pista, ícono)
@@ -285,3 +287,17 @@ según el hogar, el riesgo de la zona, la temporada y lo pendiente. Ejemplo:
 - Los hábitos se marcan con "Ya lo hice" y la app lo recuerda durante ese día (`rikuy:mision`).
 - **Gemma**: si se define `VITE_MISION_URL`, el backend redacta el mensaje (ver `docs/CONTRATO_MISION.md`).
   Las reglas siguen decidiendo la acción. El frontend descarta textos largos, con enlaces o que mencionen medicamentos.
+
+## Tu impacto
+
+Contadores reales que crecen con el uso y una galería antes/después:
+- **Criaderos eliminados**: se suman solo cuando una corrección se **verifica** con la foto del después
+  (no cuenta "Lo haré después"). También cuenta lo corregido en "Casa inundada".
+- **Ambientes protegidos**: ambientes limpios ahora, de los que tiene la familia.
+- **Semanas de racha**: la misma racha del progreso.
+- En el Inicio, la tarjeta "Tu impacto" muestra los contadores (suben con una animación), un "+N hoy" y las últimas fotos.
+  La pantalla "Tu impacto" tiene cada corrección con un **comparador deslizable** antes/después (dedo, mouse o flechas del teclado).
+- Las fotos se guardan como miniaturas de 480 px en este navegador (`rikuy:impacto`), máximo 12 pares. Si se llena el
+  almacenamiento, se quitan primero las fotos más antiguas y los contadores se conservan.
+- "Borrar fotos de la galería" quita las fotos sin tocar los contadores. "Borrar mis datos" (perfil) borra todo.
+- TODO backend: subir las fotos a Cloud Storage y los contadores a Firestore.

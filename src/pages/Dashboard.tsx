@@ -8,7 +8,7 @@ import {
   ChevronRight,
   Clock,
   CloudRain,
-  Flame,
+  Images,
   Info,
   LogOut,
   MapPin,
@@ -19,6 +19,8 @@ import {
 } from 'lucide-react'
 import Logo from '../components/Logo'
 import CasaIlustrada from '../components/CasaIlustrada'
+import Contadores from '../components/ContadoresImpacto'
+import { criaderosHoy, leerImpacto } from '../utils/impacto'
 import { FUENTE_RIESGO } from '../data/distritos'
 import { MASCOTA } from '../data/mascotas'
 import { esAlertaActiva, obtenerAlerta, type AlertaZona } from '../services/alertas'
@@ -44,6 +46,7 @@ type DashboardProps = {
   onAlerts: () => void
   onEditHome: () => void
   onProfile: () => void
+  onImpact: () => void
   onLogout: () => void
 }
 
@@ -57,8 +60,11 @@ export default function Dashboard({
   onAlerts,
   onEditHome,
   onProfile,
+  onImpact,
   onLogout,
 }: DashboardProps) {
+  // Se lee al entrar al inicio (al volver de una inspección ya trae lo nuevo)
+  const [impacto] = useState(leerImpacto)
   const [alerta, setAlerta] = useState<AlertaZona | null>(null)
   const alertaActiva = alerta ? esAlertaActiva(alerta) : false
 
@@ -198,21 +204,16 @@ export default function Dashboard({
               </button>
             </section>
 
-            <section className="mini-card streak">
-              <span className={`streak__flame ${progreso.racha > 0 ? 'streak__flame--on' : ''}`}>
-                <Flame aria-hidden="true" />
-              </span>
-              <div>
-                <p className="streak__value">
-                  {progreso.racha} {progreso.racha === 1 ? 'semana' : 'semanas'}
-                </p>
-                <p className="streak__text">
-                  {progreso.racha > 0
-                    ? 'seguidas cuidando tu casa. ¡Sigue así!'
-                    : 'Revisa tu casa esta semana para empezar tu racha.'}
-                </p>
-              </div>
-            </section>
+            <ImpactoCard
+              criaderos={impacto.criaderos}
+              hoy={criaderosHoy(impacto)}
+              protegidos={limpios}
+              total={total}
+              racha={progreso.racha}
+              fotos={impacto.correcciones.filter((c) => c.despues).slice(0, 3).map((c) => ({ id: c.id, src: c.despues!, lugar: c.lugar }))}
+              totalFotos={impacto.correcciones.length}
+              onOpen={onImpact}
+            />
 
             <div className="quick">
               <button type="button" className="quick__btn quick__btn--rain" onClick={onFlooded}>
@@ -241,6 +242,54 @@ export default function Dashboard({
         </div>
       </div>
     </main>
+  )
+}
+
+/** Tarjeta "Tu impacto": contadores que crecen con el uso y las últimas fotos corregidas. */
+function ImpactoCard({
+  criaderos,
+  hoy,
+  protegidos,
+  total,
+  racha,
+  fotos,
+  totalFotos,
+  onOpen,
+}: {
+  criaderos: number
+  hoy: number
+  protegidos: number
+  total: number
+  racha: number
+  fotos: { id: string; src: string; lugar: string }[]
+  totalFotos: number
+  onOpen: () => void
+}) {
+  return (
+    <section className="mini-card impacto" aria-labelledby="impacto-title">
+      <div className="impacto__head">
+        <h2 id="impacto-title">Tu impacto</h2>
+        {hoy > 0 && <span className="impacto__hoy">+{hoy} hoy</span>}
+      </div>
+      <Contadores criaderos={criaderos} protegidos={protegidos} total={total} racha={racha} compacto />
+
+      {fotos.length > 0 ? (
+        <ul className="impacto__fotos" aria-label="Últimas correcciones">
+          {fotos.map((f) => (
+            <li key={f.id}>
+              <img src={f.src} alt={`${f.lugar}, después de corregir`} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="impacto__vacio">Corrige un criadero y verifica con foto: aquí verás el antes y el después.</p>
+      )}
+
+      <button type="button" className="impacto__link" onClick={onOpen}>
+        <Images aria-hidden="true" /> {totalFotos > 0 ? `Ver antes y después (${totalFotos})` : 'Ver mi impacto'}
+        <ChevronRight aria-hidden="true" />
+      </button>
+    </section>
   )
 }
 

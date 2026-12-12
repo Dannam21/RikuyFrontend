@@ -864,3 +864,89 @@
     padding: 0;
   }
 }
+
+/* ---------- Tu impacto (inicio) ---------- */
+.impacto {
+  display: block;
+  padding: 16px;
+}
+.impacto__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.impacto__head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: var(--verde-texto, #1f6f30);
+}
+.impacto__hoy {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #2e9e44;
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 900;
+  animation: aparecer 0.5s ease both;
+}
+.impacto__fotos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.impacto__fotos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 2px solid #c4ef7f;
+}
+.impacto__vacio {
+  margin: 12px 0 0;
+  color: #6b625c;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.impacto__link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #2e9e44;
+  font: inherit;
+  font-weight: 900;
+  text-align: left;
+  cursor: pointer;
+}
+.impacto__link svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.impacto__link svg:last-child {
+  margin-left: auto;
+  color: #a7b0a6;
+}
+.impacto__link:focus-visible {
+  outline: 3px solid #2e9e44;
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+@keyframes aparecer {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .impacto__hoy { animation: none; }
+}
