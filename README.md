@@ -1,4 +1,4 @@
-# Rikuy · Inicio de sesión y registro
+# Rikuy · Inicio de sesión, registro y configuración del hogar
 
 React + TypeScript (Vite). Diseño responsivo:
 - **Celular:** una columna, la mascota se monta sobre la tarjeta.
@@ -18,7 +18,15 @@ Para probarlo en tu celular dentro de la misma red WiFi: `npm run dev -- --host`
 
 ```
 src/
-  App.tsx                      # Cambia entre Login y Registro, y conecta las acciones
+  App.tsx                      # Flujo: Login → Registro → Configuración del hogar → Inicio
+  types.ts                     # Tipos: Distrito, Hogar, ambientes
+  data/distritos.ts            # ⚠️ Lista de distritos con riesgo DE EJEMPLO
+  pages/HomeSetup.tsx          # Configuración del hogar (3 pasos + confirmación)
+  pages/HomeSetup.css
+  pages/HomePlaceholder.tsx    # Inicio temporal (se reemplazará por el dashboard)
+  components/Stepper.tsx       # Indicador de pasos
+  components/MascotBubble.tsx  # Mascota con globo de diálogo
+  components/DistrictPicker.tsx # Buscador de distritos (teclado y búsqueda sin tildes)
   pages/Login.tsx              # Inicio de sesión
   pages/Register.tsx           # Registro (nombre, correo, contraseña y confirmación)
   pages/Auth.css               # Estilos compartidos, mobile-first + versión laptop
@@ -55,3 +63,15 @@ onRegister={async ({ name, email, password }) => {
 ```
 
 Si `onLogin` u `onRegister` lanzan un error, la pantalla muestra el mensaje "No pudimos iniciar sesión…".
+
+## ⚠️ Riesgo por distrito: reemplazar antes de la demo
+
+Los niveles de riesgo en `src/data/distritos.ts` son de ejemplo y la tarjeta lo dice
+("Datos de ejemplo…"). Reemplácenlos con los datos de dengue por distrito del CDC-Minsa
+y cambien `FUENTE_RIESGO` por la fuente real (por ejemplo, "Según datos abiertos del CDC-Minsa, SE 48").
+
+## Datos del hogar
+
+Al terminar la configuración, `onComplete` recibe un objeto `Hogar` (distrito, personas,
+niños, adultos mayores y ambientes). Por ahora se guarda en `localStorage`; en `App.tsx`
+está marcado dónde guardarlo en Firestore.
