@@ -1,4 +1,4 @@
-# Rikuy · Inicio de sesión, registro y configuración del hogar
+# Rikuy · Frontend (login, registro, configuración del hogar e inicio)
 
 React + TypeScript (Vite). Diseño responsivo:
 - **Celular:** una columna, la mascota se monta sobre la tarjeta.
@@ -23,7 +23,9 @@ src/
   data/distritos.ts            # ⚠️ Lista de distritos con riesgo DE EJEMPLO
   pages/HomeSetup.tsx          # Configuración del hogar (3 pasos + confirmación)
   pages/HomeSetup.css
-  pages/HomePlaceholder.tsx    # Inicio temporal (se reemplazará por el dashboard)
+  pages/Dashboard.tsx          # Inicio: riesgo, revisar mi casa, ambientes, racha, accesos
+  pages/Dashboard.css
+  data/ambientes.ts            # Catálogo de ambientes (nombre, pista, ícono)
   components/Stepper.tsx       # Indicador de pasos
   components/MascotBubble.tsx  # Mascota con globo de diálogo
   components/DistrictPicker.tsx # Buscador de distritos (teclado y búsqueda sin tildes)
@@ -75,3 +77,20 @@ y cambien `FUENTE_RIESGO` por la fuente real (por ejemplo, "Según datos abierto
 Al terminar la configuración, `onComplete` recibe un objeto `Hogar` (distrito, personas,
 niños, adultos mayores y ambientes). Por ahora se guarda en `localStorage`; en `App.tsx`
 está marcado dónde guardarlo en Firestore.
+
+## Progreso de la casa (Inicio)
+
+El Inicio lee un objeto `Progreso` (estado de cada ambiente, hallazgos pendientes,
+fecha de la última revisión y racha de semanas). Por ahora se guarda en `localStorage`
+con la clave `rikuy:progreso`; lo actualizará el ciclo de inspección.
+
+Para probar el Inicio con datos, pega esto en la consola del navegador y recarga:
+
+```js
+localStorage.setItem('rikuy:progreso', JSON.stringify({
+  estados: { patio: 'limpio', azotea: 'hallazgos', cocina: 'limpio' },
+  pendientes: { azotea: 2 },
+  ultimaRevision: new Date().toISOString(),
+  racha: 2,
+}))
+```

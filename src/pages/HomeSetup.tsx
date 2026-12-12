@@ -1,25 +1,17 @@
-import { useState, type ComponentType } from 'react'
+import { useState } from 'react'
 import {
   ArrowRight,
-  Bath,
   Baby,
-  Car,
   Check,
   ChevronLeft,
-  CookingPot,
-  Flower2,
   HeartHandshake,
   Info,
   Lock,
   MapPin,
   Minus,
-  Package,
   Plus,
   ShieldCheck,
-  Sun,
-  Trees,
   Users,
-  WashingMachine,
 } from 'lucide-react'
 import Logo from '../components/Logo'
 import Stepper from '../components/Stepper'
@@ -27,23 +19,12 @@ import MascotBubble from '../components/MascotBubble'
 import DistrictPicker from '../components/DistrictPicker'
 import HousesBackground from '../components/HousesBackground'
 import { FUENTE_RIESGO } from '../data/distritos'
+import { AMBIENTES, type IconType } from '../data/ambientes'
 import mascota from '../assets/mascota.png'
 import type { AmbienteId, Distrito, Hogar, NivelRiesgo } from '../types'
 import './Auth.css'
 import './HomeSetup.css'
 
-type IconType = ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' }>
-
-const AMBIENTES: { id: AmbienteId; nombre: string; pista: string; icon: IconType }[] = [
-  { id: 'patio', nombre: 'Patio', pista: 'Baldes, llantas, macetas', icon: Trees },
-  { id: 'azotea', nombre: 'Azotea', pista: 'Tanques, fierros, cilindros', icon: Sun },
-  { id: 'cocina', nombre: 'Cocina', pista: 'Bidones, ollas con agua', icon: CookingPot },
-  { id: 'bano', nombre: 'Baño', pista: 'Baldes, sumideros', icon: Bath },
-  { id: 'lavanderia', nombre: 'Lavandería', pista: 'Tinas, lavaderos', icon: WashingMachine },
-  { id: 'jardin', nombre: 'Jardín', pista: 'Floreros, platos de macetas', icon: Flower2 },
-  { id: 'cochera', nombre: 'Cochera', pista: 'Llantas, envases', icon: Car },
-  { id: 'deposito', nombre: 'Depósito', pista: 'Cachivaches, botellas', icon: Package },
-]
 
 const RIESGO_TEXTO: Record<NivelRiesgo, { label: string; consejo: string }> = {
   alto: {

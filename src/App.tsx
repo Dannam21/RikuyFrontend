@@ -2,25 +2,28 @@ import { useState } from 'react'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import HomeSetup from './pages/HomeSetup'
-import HomePlaceholder from './pages/HomePlaceholder'
-import type { Hogar } from './types'
+import Dashboard from './pages/Dashboard'
+import type { Hogar, Progreso } from './types'
 
 type Screen = 'login' | 'register' | 'setup' | 'home'
 
 const HOGAR_KEY = 'rikuy:hogar'
+const PROGRESO_KEY = 'rikuy:progreso'
 
-function leerHogar(): Hogar | null {
+const PROGRESO_VACIO: Progreso = { estados: {}, pendientes: {}, ultimaRevision: null, racha: 0 }
+
+function leer<T>(key: string): T | null {
   try {
-    const raw = localStorage.getItem(HOGAR_KEY)
-    return raw ? (JSON.parse(raw) as Hogar) : null
+    const raw = localStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as T) : null
   } catch {
     return null
   }
 }
 
-function guardarHogar(hogar: Hogar) {
+function guardar(key: string, valor: unknown) {
   try {
-    localStorage.setItem(HOGAR_KEY, JSON.stringify(hogar))
+    localStorage.setItem(key, JSON.stringify(valor))
   } catch {
     /* sin almacenamiento disponible: seguimos solo en memoria */
   }
@@ -29,7 +32,8 @@ function guardarHogar(hogar: Hogar) {
 export default function App() {
   const [screen, setScreen] = useState<Screen>('login')
   const [nombre, setNombre] = useState('')
-  const [hogar, setHogar] = useState<Hogar | null>(leerHogar)
+  const [hogar, setHogar] = useState<Hogar | null>(() => leer<Hogar>(HOGAR_KEY))
+  const [progreso] = useState<Progreso>(() => leer<Progreso>(PROGRESO_KEY) ?? PROGRESO_VACIO)
 
   if (screen === 'register') {
     return (
@@ -57,7 +61,7 @@ export default function App() {
         onComplete={(h) => {
           // TODO: guardar en Firestore, por ejemplo:
           // await setDoc(doc(db, 'hogares', user.uid), h)
-          guardarHogar(h)
+          guardar(HOGAR_KEY, h)
           setHogar(h)
           setScreen('home')
         }}
@@ -67,9 +71,16 @@ export default function App() {
 
   if (screen === 'home' && hogar) {
     return (
-      <HomePlaceholder
+      <Dashboard
         nombre={nombre}
         hogar={hogar}
+        progreso={progreso}
+        onStartInspection={(ambiente) => {
+          // TODO: abrir el ciclo de inspección (siguiente pantalla)
+          alert(`Próximamente: inspección${ambiente ? ` de ${ambiente}` : ''}`)
+        }}
+        onFlooded={() => alert('Próximamente: modo casa inundada')}
+        onFever={() => alert('Próximamente: signos de alarma y establecimiento más cercano')}
         onEditHome={() => setScreen('setup')}
         onLogout={() => setScreen('login')}
       />
