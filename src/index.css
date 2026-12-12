@@ -1,0 +1,40 @@
+:root {
+  --verde: #2e9e44;
+  --verde-oscuro: #1f6f30;
+  --verde-texto: #17502a;
+  --lima: #8cc63f;
+  --lima-claro: #d9efc0;
+  --marron: #4a2e22;
+  --crema: #fff8ee;
+  --amarillo: #ffd21f;
+  --gris-texto: #5b5f5c;
+  --gris-borde: #e6ebe6;
+  --sombra-suave: 0 8px 24px rgba(31, 111, 48, 0.1);
+  --radio: 22px;
+
+  font-family: 'Nunito Variable', 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--verde-texto);
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: #f4f9f1;
+}
+
+button,
+input {
+  font: inherit;
+}
