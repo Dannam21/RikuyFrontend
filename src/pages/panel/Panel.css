@@ -618,3 +618,233 @@
     padding: 8px 10px;
   }
 }
+
+/* ---------- Bloques nuevos del panel de la municipalidad ---------- */
+.pextras {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+@media (min-width: 960px) {
+  .pextras {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+.pextra .pcard__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pextra .pcard__title svg {
+  width: 20px;
+  height: 20px;
+  color: var(--verde);
+}
+.pextra__nota {
+  margin: 0 0 10px;
+  color: var(--gris-texto);
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pextra__anios {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.pextra__anios li {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+}
+.pextra__anios small {
+  grid-column: 2 / -1;
+  color: var(--gris-texto);
+}
+.pextra__anio {
+  font-weight: 900;
+}
+.pextra__barra {
+  height: 12px;
+  border-radius: 999px;
+  background: #eef0ee;
+  overflow: hidden;
+}
+.pextra__barra span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f3a34b, #e5484d);
+}
+.pextra__fuente {
+  margin: 12px 0 0;
+  font-size: 0.82rem;
+  color: var(--gris-texto);
+}
+.pextra__form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+@media (min-width: 560px) {
+  .pextra__form {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.pextra__form label {
+  display: grid;
+  gap: 4px;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+.pextra__form input,
+.pextra__form select,
+.pextra__form textarea {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--gris-borde);
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: #fff;
+  box-sizing: border-box;
+  width: 100%;
+}
+.pextra__full {
+  grid-column: 1 / -1;
+}
+.pextra__acciones {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pextra__ok {
+  font-weight: 800;
+  color: var(--verde);
+}
+.pextra__lista {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.pextra__lista li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #f6faf1;
+  font-size: 0.88rem;
+}
+.pextra__lista em {
+  font-style: normal;
+  font-size: 0.72rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #fff4d6;
+  color: #8a5a00;
+  font-weight: 800;
+}
+.pextra__borrar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--gris-texto);
+  cursor: pointer;
+}
+.pextra__borrar svg {
+  width: 18px;
+  height: 18px;
+}
+.pextra__privacidad {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #eaf6df;
+  color: var(--verde-texto);
+  font-weight: 800;
+}
+.pextra__privacidad svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--verde);
+}
+
+.pextra__error {
+  font-weight: 800;
+  color: #a11d22;
+}
+.prevision {
+  margin-top: 16px;
+}
+.prevision__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.prevision__item {
+  padding: 14px;
+  border-radius: 16px;
+  background: #f6faf1;
+  border: 1px solid var(--gris-borde);
+}
+.prevision__meta {
+  margin: 0 0 4px;
+  font-size: 0.85rem;
+  color: var(--gris-texto);
+}
+.prevision__titulo {
+  margin: 0;
+  font-weight: 900;
+}
+.prevision__texto {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.prevision__salud,
+.prevision__ia {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+.prevision__salud { color: #a11d22; }
+.prevision__ia { color: var(--verde-oscuro); }
+.prevision__salud svg,
+.prevision__ia svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.prevision__botones {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.prevision__botones .btn {
+  min-height: 44px;
+  flex: 1;
+}

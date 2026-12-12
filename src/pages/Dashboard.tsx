@@ -12,11 +12,13 @@ import {
   Info,
   LogOut,
   MapPin,
+  Mic,
   ScanEye,
   Settings,
   Sparkles,
   Thermometer,
   UserRound,
+  Users,
 } from 'lucide-react'
 import Logo from '../components/Logo'
 import CasaIlustrada from '../components/CasaIlustrada'
@@ -28,6 +30,7 @@ import { esAlertaActiva, obtenerAlerta, type AlertaZona } from '../services/aler
 import { MODO_MISION, redactarMision, type MensajeMision } from '../services/mision'
 import { elegirMision, type Mision, type TipoMision } from '../utils/mision'
 import { marcarMisionHecha, misionHechaHoy } from '../utils/misionHecha'
+import './Voice.css'
 import { DIAS_ENTRE_REVISIONES } from '../utils/recordatorios'
 import { useAtrasInterno } from '../utils/navegacion'
 import './Alerts.css'
@@ -50,6 +53,10 @@ type DashboardProps = {
   onImpact: () => void
   /** Escaneo en vivo con la cámara (Gemini Live) */
   onLive: () => void
+  /** Habla con Rikuy (chat por voz) */
+  onVoice: () => void
+  /** Comunidad Rikuy */
+  onCommunity: () => void
   onLogout: () => void
   /** Aviso de sincronización con el servidor */
   aviso?: string | null
@@ -68,6 +75,8 @@ export default function Dashboard({
   onProfile,
   onImpact,
   onLive,
+  onVoice,
+  onCommunity,
   onLogout,
   aviso,
   onCloseAviso,
@@ -112,7 +121,7 @@ export default function Dashboard({
   const primerPendiente = estados.find((e) => e.estado !== 'limpio')?.id
 
   return (
-    <main className="dash">
+    <main className="dash dash--con-fab">
       <div className="login__blob login__blob--top" aria-hidden="true" />
 
       <div className="dash__wrap">
@@ -140,7 +149,7 @@ export default function Dashboard({
               <Bell aria-hidden="true" />
               {alertaActiva && <span className="bell__dot" aria-hidden="true" />}
             </button>
-            <UserMenu onProfile={onProfile} onEditHome={onEditHome} onLogout={onLogout} />
+            <UserMenu onProfile={onProfile} onEditHome={onEditHome} onVoice={onVoice} onLogout={onLogout} />
           </div>
         </header>
 
@@ -268,10 +277,28 @@ export default function Dashboard({
                 </span>
                 <ChevronRight className="quick__chev" aria-hidden="true" />
               </button>
+
+              <button type="button" className="quick__btn quick__btn--community" onClick={onCommunity}>
+                <span className="quick__icon">
+                  <Users aria-hidden="true" />
+                </span>
+                <span className="quick__text">
+                  <strong>Comunidad Rikuy</strong>
+                  <span>Consejos, retos y avisos de tu municipalidad</span>
+                </span>
+                <ChevronRight className="quick__chev" aria-hidden="true" />
+              </button>
             </div>
           </aside>
         </div>
       </div>
+
+      <button type="button" className="fab-voz" onClick={onVoice}>
+        <span className="fab-voz__icon">
+          <Mic aria-hidden="true" />
+        </span>
+        Habla con Rikuy
+      </button>
     </main>
   )
 }
@@ -476,10 +503,12 @@ function proximaRevision(ultima: string | null, cadaDias: number) {
 function UserMenu({
   onProfile,
   onEditHome,
+  onVoice,
   onLogout,
 }: {
   onProfile: () => void
   onEditHome: () => void
+  onVoice: () => void
   onLogout: () => void
 }) {
   const [open, setOpen] = useState(false)
@@ -524,6 +553,9 @@ function UserMenu({
           </button>
           <button type="button" role="menuitem" onClick={onEditHome}>
             <Settings aria-hidden="true" /> Editar mi hogar
+          </button>
+          <button type="button" role="menuitem" onClick={onVoice}>
+            <Mic aria-hidden="true" /> Habla con Rikuy
           </button>
           <button type="button" role="menuitem" onClick={onLogout}>
             <LogOut aria-hidden="true" /> Cerrar sesión

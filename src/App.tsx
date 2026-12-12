@@ -10,6 +10,8 @@ import CommunityPanel from './pages/panel/CommunityPanel'
 import Profile, { type Usuario } from './pages/Profile'
 import Impact from './pages/Impact'
 import LiveScan from './pages/LiveScan'
+import Voice from './pages/Voice'
+import Community from './pages/comunidad/Community'
 import { borrarImpacto } from './utils/impacto'
 import Inspection from './pages/inspeccion/Inspection'
 import { useNavegacion } from './utils/navegacion'
@@ -41,6 +43,8 @@ type Screen =
   | 'profile'
   | 'impacto'
   | 'live'
+  | 'voz'
+  | 'comunidad'
 
 /** Pantallas que se pueden ver sin iniciar sesión */
 const PUBLICAS: Screen[] = ['login', 'register', 'forgot', 'panel']
@@ -368,7 +372,7 @@ export default function App() {
   }
 
   if (screen === 'fever' && hogar) {
-    return <FeverHelp distrito={hogar.distrito} onBack={() => atras('home')} />
+    return <FeverHelp distrito={hogar.distrito} onBack={() => atras('home')} onVoice={() => ir('voz')} />
   }
 
   if (screen === 'profile' && hogar) {
@@ -429,6 +433,41 @@ export default function App() {
     )
   }
 
+  if (screen === 'comunidad' && hogar) {
+    return (
+      <Community
+        nombre={nombre}
+        hogar={hogar}
+        progreso={progreso}
+        onHome={() => atras('home')}
+        onImpact={() => ir('impacto')}
+        onProfile={() => ir('profile')}
+        onAlerts={() => ir('alerts')}
+        onParticipar={(ambiente) => {
+          setAmbienteInicial(ambiente)
+          ir('inspection')
+        }}
+        onModerar={() => ir('panel')}
+      />
+    )
+  }
+
+  if (screen === 'voz' && hogar) {
+    return (
+      <Voice
+        hogar={hogar}
+        progreso={progreso}
+        onBack={() => atras('home')}
+        onRevisar={(ambiente) => {
+          setAmbienteInicial(ambiente)
+          ir('inspection', { reemplazar: true })
+        }}
+        onFiebre={() => ir('fever', { reemplazar: true })}
+        onAlertas={() => ir('alerts', { reemplazar: true })}
+      />
+    )
+  }
+
   if (screen === 'impacto' && hogar) {
     return (
       <Impact
@@ -466,6 +505,8 @@ export default function App() {
           setAmbienteInicial(undefined)
           ir('live')
         }}
+        onVoice={() => ir('voz')}
+        onCommunity={() => ir('comunidad')}
         onLogout={salir}
         aviso={avisoSync}
         onCloseAviso={() => setAvisoSync(null)}

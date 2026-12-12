@@ -142,7 +142,7 @@ export default function Login({
 
         {onOpenPanel && (
           <button type="button" className="link login__promoter" onClick={onOpenPanel}>
-            ¿Eres promotor de salud? Entra al panel comunitario
+            ¿Eres promotor de salud o trabajas en una municipalidad? Entra al panel
           </button>
         )}
       </form>

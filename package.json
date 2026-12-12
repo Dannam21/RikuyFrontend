@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "deploy": "VITE_GEMINI_DEV_API_KEY= npm run build && firebase deploy --only hosting",
+    "deploy": "VITE_GEMINI_DEV_API_KEY= VITE_GEMINI_LIVE_MODEL= npm run build && ! grep -rqE 'AQ\\.[A-Za-z0-9_-]{20,}' dist && firebase deploy --only hosting",
     "lint": "oxlint",
     "preview": "vite preview"
   },

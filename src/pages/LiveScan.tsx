@@ -56,6 +56,13 @@ const ETIQUETA: Record<EstadoLive, string> = {
 const MS_ENTRE_FOTOS = 1000
 /** Lado mayor de cada imagen enviada (menos datos, misma utilidad) */
 const LADO_FOTO = 640
+/**
+ * Gemini Live no reacciona solo a las imágenes: responde cuando la persona habla o escribe.
+ * Cada cierto número de cuadros se le pide (en silencio, sin mostrarlo) que revise la imagen actual.
+ */
+const CUADROS_ENTRE_RECORDATORIOS = 4
+const RECORDATORIO =
+  '(Revisa la imagen de la cámara ahora. Si ves un criadero nuevo, repórtalo con reportar_criadero y dilo en una frase. Si no ves nada nuevo, no digas nada.)'
 
 export default function LiveScan({ hogar, progreso, ambienteInicial, onProgreso, onInspect, onExit }: LiveScanProps) {
   const primerPendiente = hogar.ambientes.find((id) => progreso.estados[id] !== 'limpio')
@@ -80,6 +87,9 @@ export default function LiveScan({ hogar, progreso, ambienteInicial, onProgreso,
   const audioRef = useRef<ReproductorPcm | null>(null)
   const nuevoTurnoRef = useRef(true)
   const silencioRef = useRef(false)
+  /** Rikuy está hablando (no se le interrumpe con recordatorios) */
+  const hablandoRef = useRef(false)
+  const cuadrosRef = useRef(0)
   const servidor = useInspeccionServidor('live')
 
   const nombre = AMBIENTE_POR_ID[ambiente].nombre
@@ -125,6 +135,10 @@ export default function LiveScan({ hogar, progreso, ambienteInicial, onProgreso,
     c.height = Math.round(v.videoHeight * k)
     c.getContext('2d')?.drawImage(v, 0, 0, c.width, c.height)
     s.enviarFoto(c.toDataURL('image/jpeg', 0.6).split(',')[1] ?? '')
+    cuadrosRef.current++
+    if (!s.demo && cuadrosRef.current % CUADROS_ENTRE_RECORDATORIOS === 0 && !hablandoRef.current) {
+      s.enviarTexto(RECORDATORIO)
+    }
   }
 
   async function empezar() {
@@ -139,7 +153,11 @@ export default function LiveScan({ hogar, progreso, ambienteInicial, onProgreso,
     // Audio: se prepara con el toque de la persona (los navegadores lo exigen)
     const audio = new ReproductorPcm()
     audio.preparar()
-    audio.onSonando = setHablando
+    audio.onSonando = (sonando) => {
+      hablandoRef.current = sonando
+      setHablando(sonando)
+    }
+    cuadrosRef.current = 0
     audioRef.current = audio
 
     // 1) Cámara trasera

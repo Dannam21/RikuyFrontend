@@ -9,6 +9,7 @@
  */
 import type { AmbienteId } from '../types'
 import type { FotoPreparada } from './foto'
+import { enviarImpacto } from '../services/comunidad'
 
 const CLAVE = 'rikuy:impacto'
 /** Máximo de pares antes/después que se guardan (los más antiguos se borran) */
@@ -117,6 +118,8 @@ export async function registrarCorreccion(datos: {
     antes,
     despues,
   }
+  // Cifras de la comunidad: solo el número, sin fotos (no bloquea)
+  enviarImpacto(nueva.criaderos)
   return guardar({
     criaderos: actual.criaderos + nueva.criaderos,
     correcciones: [nueva, ...actual.correcciones].slice(0, MAX_CORRECCIONES),

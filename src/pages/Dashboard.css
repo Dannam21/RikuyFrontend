@@ -991,3 +991,8 @@
   background: #e7f6e3;
   color: #1f6f30;
 }
+
+/* Espacio para el botón flotante "Habla con Rikuy" */
+.dash--con-fab {
+  padding-bottom: 96px;
+}

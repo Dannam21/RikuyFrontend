@@ -7,6 +7,7 @@ import {
   Hospital,
   LocateFixed,
   MessageCircle,
+  Mic,
   Phone,
   ShieldAlert,
   ThermometerSun,
@@ -24,9 +25,11 @@ type Coords = { lat: number; lng: number }
 type FeverHelpProps = {
   distrito: Distrito
   onBack: () => void
+  /** Abrir "Habla con Rikuy" */
+  onVoice?: () => void
 }
 
-export default function FeverHelp({ distrito, onBack }: FeverHelpProps) {
+export default function FeverHelp({ distrito, onBack, onVoice }: FeverHelpProps) {
   const [marcados, setMarcados] = useState<string[]>([])
   const [coords, setCoords] = useState<Coords | null>(null)
   const [ubicando, setUbicando] = useState(false)
@@ -235,6 +238,12 @@ export default function FeverHelp({ distrito, onBack }: FeverHelpProps) {
                 </a>
               </div>
             </section>
+
+            {onVoice && (
+              <button type="button" className="link fever__voz" onClick={onVoice}>
+                <Mic aria-hidden="true" /> ¿Tienes otra duda? Habla con Rikuy
+              </button>
+            )}
 
             <p className="fever__source">
               Rikuy no reemplaza la evaluación de un profesional de salud. Signos de alarma según el

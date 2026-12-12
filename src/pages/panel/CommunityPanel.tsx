@@ -18,6 +18,7 @@ import {
 import Logo from '../../components/Logo'
 import { DISTRITOS_PANEL, obtenerPanel, type DatosPanel, type ZonaPanel } from '../../services/panel'
 import ReportsChart from './ReportsChart'
+import { CasosDistrito, NotaPrivacidad, PublicarAviso, RevisionComunidad } from './PanelExtras'
 import ZoneMap, { COLOR_PRIORIDAD, ETIQUETA_PRIORIDAD } from './ZoneMap'
 import '../Auth.css'
 import '../inspeccion/Inspection.css'
@@ -160,7 +161,7 @@ export default function CommunityPanel({ onExit }: CommunityPanelProps) {
             <Logo />
           </div>
           <div className="panel__user">
-            <UserRound aria-hidden="true" /> Promotor de salud
+            <UserRound aria-hidden="true" /> Municipalidad · Promotor de salud
           </div>
           <button type="button" className="panel__exit panel__exit--mobile" onClick={onExit} aria-label="Salir del panel">
             <LogOut aria-hidden="true" />
@@ -169,8 +170,8 @@ export default function CommunityPanel({ onExit }: CommunityPanelProps) {
 
         <div className="panel__titlebar">
           <div>
-            <h1 className="panel__title">Panel de vigilancia comunitaria</h1>
-            <p className="panel__subtitle">Zonas con más criaderos reportados por las familias, para priorizar visitas.</p>
+            <h1 className="panel__title">Panel de la municipalidad</h1>
+            <p className="panel__subtitle">Dónde hay más criaderos en tu distrito, sin datos personales</p>
           </div>
           <div className="panel__filters">
             <label className="pfilter">
@@ -368,6 +369,13 @@ export default function CommunityPanel({ onExit }: CommunityPanelProps) {
               </section>
               </div>
             </div>
+
+            <div className="pextras">
+              <CasosDistrito distrito={distrito} />
+              <PublicarAviso />
+            </div>
+            <RevisionComunidad />
+            <NotaPrivacidad />
 
             <p className="panel__source">
               Fuente: {datos.fuente} · Actualizado el{' '}
