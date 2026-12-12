@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAtrasInterno } from '../utils/navegacion'
 import {
   ArrowRight,
   Baby,
@@ -20,7 +21,7 @@ import DistrictPicker from '../components/DistrictPicker'
 import HousesBackground from '../components/HousesBackground'
 import { FUENTE_RIESGO } from '../data/distritos'
 import { AMBIENTES, type IconType } from '../data/ambientes'
-import mascota from '../assets/mascota.png'
+import { MASCOTA } from '../data/mascotas'
 import type { AmbienteId, Distrito, Hogar, NivelRiesgo } from '../types'
 import './Auth.css'
 import './HomeSetup.css'
@@ -49,9 +50,11 @@ type HomeSetupProps = {
   inicial?: Hogar | null
   onComplete: (hogar: Hogar) => void
   onExit?: () => void
+  /** Texto del botón final (por defecto "Ir al inicio") */
+  textoFinal?: string
 }
 
-export default function HomeSetup({ nombre, inicial, onComplete, onExit }: HomeSetupProps) {
+export default function HomeSetup({ nombre, inicial, onComplete, onExit, textoFinal = 'Ir al inicio' }: HomeSetupProps) {
   const [paso, setPaso] = useState(0)
   const [dir, setDir] = useState<'next' | 'prev'>('next')
   const [distrito, setDistrito] = useState<Distrito | null>(inicial?.distrito ?? null)
@@ -70,6 +73,13 @@ export default function HomeSetup({ nombre, inicial, onComplete, onExit }: HomeS
     setPaso(n)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
+
+  // Botón atrás del celular: retrocede un paso; en el primer paso deja salir
+  useAtrasInterno(() => {
+    if (paso === 0) return false
+    ir(paso === 3 ? 2 : paso - 1)
+    return true
+  })
 
   function toggleAmbiente(id: AmbienteId) {
     setAmbientes((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))
@@ -100,10 +110,10 @@ export default function HomeSetup({ nombre, inicial, onComplete, onExit }: HomeS
             </li>
           </ul>
 
-          <img className="setup-done__mascot" src={mascota} alt="" aria-hidden="true" />
+          <img className="setup-done__mascot" src={MASCOTA.ok} alt="" aria-hidden="true" />
 
           <button type="button" className="btn btn--lime" onClick={() => onComplete(hogar)}>
-            Ir al inicio <ArrowRight className="btn__arrow" aria-hidden="true" />
+            {textoFinal} <ArrowRight className="btn__arrow" aria-hidden="true" />
           </button>
           <button type="button" className="setup-done__edit" onClick={() => ir(2)}>
             Revisar mis datos
@@ -122,7 +132,7 @@ export default function HomeSetup({ nombre, inicial, onComplete, onExit }: HomeS
       <div className="setup__shell">
         <aside className="setup__side" aria-hidden="true">
           <Logo className="setup__logo" />
-          <img className="setup__side-mascot" src={mascota} alt="" />
+          <img className="setup__side-mascot" src={MASCOTA.lupa} alt="" />
           <p className="setup__side-text">
             Con estos datos, Rikuy adapta los recordatorios y la revisión a tu casa.
           </p>
@@ -151,7 +161,7 @@ export default function HomeSetup({ nombre, inicial, onComplete, onExit }: HomeS
           <div key={paso} className={`setup__step setup__step--${dir}`}>
             {paso === 0 && (
               <>
-                <MascotBubble>
+                <MascotBubble img={MASCOTA.binoculares}>
                   ¿En qué distrito vives? Así sabré cómo está el dengue en tu zona.
                 </MascotBubble>
 
@@ -176,7 +186,7 @@ export default function HomeSetup({ nombre, inicial, onComplete, onExit }: HomeS
 
             {paso === 1 && (
               <>
-                <MascotBubble>¿Quiénes viven en tu casa?</MascotBubble>
+                <MascotBubble img={MASCOTA.lupa}>¿Quiénes viven en tu casa?</MascotBubble>
 
                 <div className="setup__card counter">
                   <span className="counter__label">
@@ -229,7 +239,7 @@ export default function HomeSetup({ nombre, inicial, onComplete, onExit }: HomeS
 
             {paso === 2 && (
               <>
-                <MascotBubble>¿Qué ambientes tiene tu casa? Los revisaremos uno por uno.</MascotBubble>
+                <MascotBubble img={MASCOTA.checklist}>¿Qué ambientes tiene tu casa? Los revisaremos uno por uno.</MascotBubble>
 
                 <div className="rooms" role="group" aria-label="Ambientes de tu casa">
                   {AMBIENTES.map(({ id, nombre: n, pista, icon: Icon }) => {

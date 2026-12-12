@@ -1,0 +1,300 @@
+/* =========================================================
+   Tu impacto · Rikuy
+   ========================================================= */
+.impact__content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 14px 0 32px;
+}
+
+/* Resumen */
+.impact-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 18px;
+  border-radius: 26px;
+  color: #fff;
+  background:
+    radial-gradient(circle at 92% 8%, rgba(255, 255, 255, 0.14) 0 80px, transparent 81px),
+    linear-gradient(150deg, #2e9e44 0%, #1f6f30 100%);
+  box-shadow: 0 12px 26px rgba(31, 111, 48, 0.22);
+}
+.impact-hero__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.impact-hero__lead {
+  flex: 1;
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.impact-hero__mascot {
+  width: 96px;
+  margin: -8px -6px -14px 0;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.2));
+}
+
+/* Contadores */
+.impact-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.impact-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 6px;
+  border-radius: 18px;
+  background: #fff;
+  color: #3b2a22;
+  text-align: center;
+}
+.impact-stat__icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  margin-bottom: 4px;
+}
+.impact-stat__icon svg {
+  width: 19px;
+  height: 19px;
+}
+.impact-stat--bug .impact-stat__icon {
+  background: #e7f6e3;
+  color: #2e9e44;
+}
+.impact-stat--shield .impact-stat__icon {
+  background: #e4f0fb;
+  color: #2b77c2;
+}
+.impact-stat--fire .impact-stat__icon {
+  background: #fff1dc;
+  color: #e08a00;
+}
+.impact-stat strong {
+  font-size: 1.7rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--verde-texto, #1f6f30);
+  font-variant-numeric: tabular-nums;
+}
+.impact-stat strong small {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #8a8f88;
+}
+.impact-stat > span:last-child {
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #6b625c;
+}
+
+/* Versión compacta (tarjeta del inicio) */
+.impact-stats--compacto {
+  margin-top: 10px;
+}
+.impact-stats--compacto .impact-stat {
+  background: #f6faf3;
+  padding: 10px 4px;
+}
+
+/* Galería */
+.impact-gal {
+  padding: 18px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 8px 22px rgba(46, 158, 68, 0.08);
+}
+.impact-gal__count {
+  min-width: 28px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #e7f6e3;
+  color: #1f6f30;
+  font-weight: 900;
+  text-align: center;
+}
+.impact-gal__hint {
+  margin: 4px 0 12px;
+  color: #6b625c;
+  font-size: 0.92rem;
+}
+.impact-gal__list {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.impact-card {
+  overflow: hidden;
+  border: 1px solid #e6efe2;
+  border-radius: 20px;
+  background: #fcfefb;
+}
+.impact-card .cmp {
+  border-radius: 0;
+}
+.impact-card__solo,
+.impact-card__sinfoto {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.impact-card__sinfoto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #eef2ec;
+  color: #6b625c;
+  font-weight: 800;
+}
+.impact-card__body {
+  padding: 12px 14px 14px;
+}
+.impact-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.impact-card__top h3 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 900;
+  color: #3b2a22;
+}
+.impact-card__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #e4f0fb;
+  color: #1d5fa8;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.impact-card__tag svg {
+  width: 14px;
+  height: 14px;
+}
+.impact-card__meta {
+  margin: 4px 0 0;
+  color: #6b625c;
+  font-size: 0.92rem;
+}
+.impact-card__meta b {
+  color: #2e9e44;
+}
+.impact-card__objetos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.impact-card__objetos li {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f1f4ef;
+  color: #4a4440;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.impact-gal__note {
+  margin: 14px 0 0;
+  color: #8a8f88;
+  font-size: 0.84rem;
+  text-align: center;
+}
+.impact-gal__delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 4px auto 0;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: #d6383d;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.impact-gal__delete svg {
+  width: 18px;
+  height: 18px;
+}
+
+.impact-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 4px 4px;
+  text-align: center;
+  color: #4a4440;
+}
+.impact-empty img {
+  width: 110px;
+}
+.impact-empty p {
+  margin: 0;
+  max-width: 34ch;
+  line-height: 1.45;
+}
+.impact-empty .btn {
+  margin-top: 6px;
+}
+
+@media (max-width: 360px) {
+  .impact-stat strong { font-size: 1.45rem; }
+  .impact-stat > span:last-child { font-size: 0.72rem; }
+}
+
+@media (min-width: 960px) {
+  .insp__wrap.impact__wrap {
+    max-width: 960px;
+  }
+  .impact-hero {
+    padding: 26px 28px;
+  }
+  .impact-hero__lead {
+    font-size: 1.6rem;
+  }
+  .impact-hero__mascot {
+    width: 130px;
+  }
+  .impact-stat strong {
+    font-size: 2.2rem;
+  }
+  .impact-stat > span:last-child {
+    font-size: 0.9rem;
+  }
+  .impact-gal {
+    padding: 24px;
+  }
+  .impact-gal__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .impact-empty .btn {
+    max-width: 320px;
+  }
+}

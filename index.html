@@ -7,7 +7,14 @@
     <title>Rikuy · Prevención del dengue en casa</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Pantalla de carga: se ve mientras baja la app (React la reemplaza al iniciar) -->
+      <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(170deg,#2e9e44,#1f6f30);color:#fff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif">
+        <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><path d="M6 30 32 8l26 22" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 27v29h36V27" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path d="M21 47c0-12 9-20 22-21-1 13-9 22-21 22" fill="#8cc63f"/></svg>
+        <strong style="font-size:30px;letter-spacing:-0.5px">Rikuy</strong>
+        <span style="font-size:15px;opacity:.85">Cargando…</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

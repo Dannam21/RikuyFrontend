@@ -1,38 +1,40 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  AlertTriangle,
+  Bell,
   CalendarClock,
   Camera,
   Check,
+  ChevronDown,
   ChevronRight,
-  CircleDashed,
+  Clock,
   CloudRain,
-  Flame,
+  Images,
   Info,
   LogOut,
   MapPin,
   Settings,
+  Sparkles,
   Thermometer,
   UserRound,
 } from 'lucide-react'
 import Logo from '../components/Logo'
-import { AMBIENTE_POR_ID } from '../data/ambientes'
+import CasaIlustrada from '../components/CasaIlustrada'
+import Contadores from '../components/ContadoresImpacto'
+import { criaderosHoy, leerImpacto } from '../utils/impacto'
 import { FUENTE_RIESGO } from '../data/distritos'
-import mascota from '../assets/mascota.png'
-import type { AmbienteId, EstadoAmbiente, Hogar, NivelRiesgo, Progreso } from '../types'
+import { MASCOTA } from '../data/mascotas'
+import { esAlertaActiva, obtenerAlerta, type AlertaZona } from '../services/alertas'
+import { MODO_MISION, redactarMision, type MensajeMision } from '../services/mision'
+import { elegirMision, type Mision, type TipoMision } from '../utils/mision'
+import { marcarMisionHecha, misionHechaHoy } from '../utils/misionHecha'
+import { DIAS_ENTRE_REVISIONES } from '../utils/recordatorios'
+import { useAtrasInterno } from '../utils/navegacion'
+import './Alerts.css'
+import type { AmbienteId, Hogar, NivelRiesgo, Progreso } from '../types'
 import './HomeSetup.css'
 import './Dashboard.css'
 
-/** Cada cuántos días conviene revisar la casa según el riesgo de la zona. */
-const DIAS_ENTRE_REVISIONES: Record<NivelRiesgo, number> = { alto: 3, medio: 7, bajo: 7 }
-
 const RIESGO_LABEL: Record<NivelRiesgo, string> = { alto: 'ALTO', medio: 'MEDIO', bajo: 'BAJO' }
-
-const ESTADO_INFO: Record<EstadoAmbiente, { label: string; icon: typeof Check }> = {
-  pendiente: { label: 'Sin revisar', icon: CircleDashed },
-  hallazgos: { label: 'Con hallazgos', icon: AlertTriangle },
-  limpio: { label: 'Limpio', icon: Check },
-}
 
 type DashboardProps = {
   nombre: string
@@ -41,7 +43,10 @@ type DashboardProps = {
   onStartInspection: (ambiente?: AmbienteId) => void
   onFlooded: () => void
   onFever: () => void
+  onAlerts: () => void
   onEditHome: () => void
+  onProfile: () => void
+  onImpact: () => void
   onLogout: () => void
 }
 
@@ -52,9 +57,34 @@ export default function Dashboard({
   onStartInspection,
   onFlooded,
   onFever,
+  onAlerts,
   onEditHome,
+  onProfile,
+  onImpact,
   onLogout,
 }: DashboardProps) {
+  // Se lee al entrar al inicio (al volver de una inspección ya trae lo nuevo)
+  const [impacto] = useState(leerImpacto)
+  const [alerta, setAlerta] = useState<AlertaZona | null>(null)
+  const alertaActiva = alerta ? esAlertaActiva(alerta) : false
+
+  // Revisa si hay una alerta en el distrito para encender la campanita (y para la misión)
+  useEffect(() => {
+    let vigente = true
+    obtenerAlerta(hogar.distrito)
+      .then((a) => vigente && setAlerta(a))
+      .catch(() => vigente && setAlerta(null))
+    return () => {
+      vigente = false
+    }
+  }, [hogar.distrito])
+
+  // Rikuy te guía: una sola misión para hoy, elegida con reglas
+  const mision = useMemo(
+    () => elegirMision({ hogar, progreso, cambioCasos: alerta?.cambioPorcentaje ?? null }),
+    [hogar, progreso, alerta],
+  )
+
   const primero = nombre.trim().split(/\s+/)[0] ?? ''
   const primerNombre = primero.charAt(0).toUpperCase() + primero.slice(1)
   const riesgo = hogar.distrito.riesgo
@@ -65,22 +95,12 @@ export default function Dashboard({
     pendientes: progreso.pendientes[id] ?? 0,
   }))
   const limpios = estados.filter((e) => e.estado === 'limpio').length
-  const conHallazgos = estados.filter((e) => e.estado === 'hallazgos').length
   const total = estados.length
   const porcentaje = total ? Math.round((limpios / total) * 100) : 0
 
   const proxima = proximaRevision(progreso.ultimaRevision, DIAS_ENTRE_REVISIONES[riesgo])
 
-  // Texto y destino del botón principal
   const primerPendiente = estados.find((e) => e.estado !== 'limpio')?.id
-  const ctaTexto =
-    progreso.ultimaRevision === null && limpios === 0 && conHallazgos === 0
-      ? 'Revisar mi casa'
-      : conHallazgos > 0
-        ? 'Corregir hallazgos'
-        : limpios === total
-          ? 'Revisar de nuevo'
-          : 'Continuar revisión'
 
   return (
     <main className="dash">
@@ -90,7 +110,18 @@ export default function Dashboard({
         {/* Encabezado */}
         <header className="dash__header">
           <Logo className="dash__logo" />
-          <UserMenu onEditHome={onEditHome} onLogout={onLogout} />
+          <div className="dash__header-actions">
+            <button
+              type="button"
+              className={`bell ${alertaActiva ? 'bell--on' : ''}`}
+              onClick={onAlerts}
+              aria-label={alertaActiva ? 'Alertas de tu zona: hay una alerta nueva' : 'Alertas de tu zona'}
+            >
+              <Bell aria-hidden="true" />
+              {alertaActiva && <span className="bell__dot" aria-hidden="true" />}
+            </button>
+            <UserMenu onProfile={onProfile} onEditHome={onEditHome} onLogout={onLogout} />
+          </div>
         </header>
 
         <section className="dash__greeting">
@@ -107,44 +138,31 @@ export default function Dashboard({
         <div className="dash__grid">
           {/* Columna principal */}
           <div className="dash__col">
-            {/* Tarjeta principal: revisar mi casa */}
-            <section className="hero-card" aria-labelledby="hero-title">
-              <div className="hero-card__text">
-                <p className="hero-card__eyebrow">
-                  <CalendarClock aria-hidden="true" /> {proxima.texto}
-                </p>
-                <h2 id="hero-title" className="hero-card__title">
-                  {limpios === total && total > 0
-                    ? '¡Tu casa está libre de criaderos!'
-                    : 'Mantén tu casa libre de zancudos'}
-                </h2>
-
-                <div className="hero-card__progress">
-                  <div
-                    className="progress"
-                    role="progressbar"
-                    aria-valuenow={limpios}
-                    aria-valuemin={0}
-                    aria-valuemax={total}
-                    aria-label="Ambientes limpios"
-                  >
-                    <span style={{ width: `${porcentaje}%` }} />
-                  </div>
-                  <span className="hero-card__count">
-                    {limpios} de {total} ambientes limpios
-                  </span>
+            {/* Tarjeta principal: la misión de hoy */}
+            {mision ? (
+              <MisionCard
+                key={mision.id}
+                mision={mision}
+                hogar={hogar}
+                proxima={proxima.texto}
+                limpios={limpios}
+                total={total}
+                porcentaje={porcentaje}
+                onEmpezar={() => onStartInspection(mision.ambiente ?? primerPendiente)}
+              />
+            ) : (
+              <section className="hero-card" aria-labelledby="hero-title">
+                <div className="hero-card__text">
+                  <h2 id="hero-title" className="hero-card__title">
+                    Mantén tu casa libre de zancudos
+                  </h2>
+                  <button type="button" className="btn btn--lime hero-card__btn" onClick={onEditHome}>
+                    Elegir mis ambientes
+                  </button>
                 </div>
-
-                <button
-                  type="button"
-                  className="btn btn--lime hero-card__btn"
-                  onClick={() => onStartInspection(primerPendiente)}
-                >
-                  <Camera aria-hidden="true" /> {ctaTexto}
-                </button>
-              </div>
-              <img className="hero-card__mascot" src={mascota} alt="" aria-hidden="true" />
-            </section>
+                <img className="hero-card__mascot" src={MASCOTA.lupa} alt="" aria-hidden="true" />
+              </section>
+            )}
 
             {/* Ambientes */}
             <section className="dash__section" aria-labelledby="rooms-title">
@@ -155,36 +173,14 @@ export default function Dashboard({
                 </button>
               </div>
 
-              <ul className="room-list">
-                {estados.map(({ id, estado, pendientes }) => {
-                  const amb = AMBIENTE_POR_ID[id]
-                  const Icon = amb.icon
-                  const Est = ESTADO_INFO[estado].icon
-                  return (
-                    <li key={id}>
-                      <button
-                        type="button"
-                        className={`room-row room-row--${estado}`}
-                        onClick={() => onStartInspection(id)}
-                      >
-                        <span className="room-row__icon">
-                          <Icon aria-hidden="true" />
-                        </span>
-                        <span className="room-row__body">
-                          <span className="room-row__name">{amb.nombre}</span>
-                          <span className="room-row__status">
-                            <Est aria-hidden="true" />
-                            {estado === 'hallazgos' && pendientes > 0
-                              ? `${pendientes} por corregir`
-                              : ESTADO_INFO[estado].label}
-                          </span>
-                        </span>
-                        <ChevronRight className="room-row__chev" aria-hidden="true" />
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
+              <p className="casa__hint">Toca un ambiente para revisarlo.</p>
+              <CasaIlustrada
+                ambientes={hogar.ambientes}
+                estados={progreso.estados}
+                pendientes={progreso.pendientes}
+                onSelect={(id) => onStartInspection(id)}
+                destacado={mision?.ambiente}
+              />
             </section>
           </div>
 
@@ -203,23 +199,21 @@ export default function Dashboard({
               <p className="risk__source">
                 <Info aria-hidden="true" /> {FUENTE_RIESGO}
               </p>
+              <button type="button" className="risk-mini__link" onClick={onAlerts}>
+                Ver alertas de mi zona
+              </button>
             </section>
 
-            <section className="mini-card streak">
-              <span className={`streak__flame ${progreso.racha > 0 ? 'streak__flame--on' : ''}`}>
-                <Flame aria-hidden="true" />
-              </span>
-              <div>
-                <p className="streak__value">
-                  {progreso.racha} {progreso.racha === 1 ? 'semana' : 'semanas'}
-                </p>
-                <p className="streak__text">
-                  {progreso.racha > 0
-                    ? 'seguidas cuidando tu casa. ¡Sigue así!'
-                    : 'Revisa tu casa esta semana para empezar tu racha.'}
-                </p>
-              </div>
-            </section>
+            <ImpactoCard
+              criaderos={impacto.criaderos}
+              hoy={criaderosHoy(impacto)}
+              protegidos={limpios}
+              total={total}
+              racha={progreso.racha}
+              fotos={impacto.correcciones.filter((c) => c.despues).slice(0, 3).map((c) => ({ id: c.id, src: c.despues!, lugar: c.lugar }))}
+              totalFotos={impacto.correcciones.length}
+              onOpen={onImpact}
+            />
 
             <div className="quick">
               <button type="button" className="quick__btn quick__btn--rain" onClick={onFlooded}>
@@ -251,6 +245,184 @@ export default function Dashboard({
   )
 }
 
+/** Tarjeta "Tu impacto": contadores que crecen con el uso y las últimas fotos corregidas. */
+function ImpactoCard({
+  criaderos,
+  hoy,
+  protegidos,
+  total,
+  racha,
+  fotos,
+  totalFotos,
+  onOpen,
+}: {
+  criaderos: number
+  hoy: number
+  protegidos: number
+  total: number
+  racha: number
+  fotos: { id: string; src: string; lugar: string }[]
+  totalFotos: number
+  onOpen: () => void
+}) {
+  return (
+    <section className="mini-card impacto" aria-labelledby="impacto-title">
+      <div className="impacto__head">
+        <h2 id="impacto-title">Tu impacto</h2>
+        {hoy > 0 && <span className="impacto__hoy">+{hoy} hoy</span>}
+      </div>
+      <Contadores criaderos={criaderos} protegidos={protegidos} total={total} racha={racha} compacto />
+
+      {fotos.length > 0 ? (
+        <ul className="impacto__fotos" aria-label="Últimas correcciones">
+          {fotos.map((f) => (
+            <li key={f.id}>
+              <img src={f.src} alt={`${f.lugar}, después de corregir`} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="impacto__vacio">Corrige un criadero y verifica con foto: aquí verás el antes y el después.</p>
+      )}
+
+      <button type="button" className="impacto__link" onClick={onOpen}>
+        <Images aria-hidden="true" /> {totalFotos > 0 ? `Ver antes y después (${totalFotos})` : 'Ver mi impacto'}
+        <ChevronRight aria-hidden="true" />
+      </button>
+    </section>
+  )
+}
+
+const POSE: Record<TipoMision, string> = {
+  corregir: MASCOTA.checklist,
+  revisar: MASCOTA.lupa,
+  repaso: MASCOTA.binoculares,
+  habito: MASCOTA.escudo,
+}
+
+/** Tarjeta "Rikuy te guía": la misión de hoy, con su porqué. */
+function MisionCard({
+  mision,
+  hogar,
+  proxima,
+  limpios,
+  total,
+  porcentaje,
+  onEmpezar,
+}: {
+  mision: Mision
+  hogar: Hogar
+  proxima: string
+  limpios: number
+  total: number
+  porcentaje: number
+  onEmpezar: () => void
+}) {
+  const [mensaje, setMensaje] = useState<MensajeMision>({ texto: mision.texto, redactadoPor: 'reglas' })
+  const [porque, setPorque] = useState(false)
+  const [hecha, setHecha] = useState(() => mision.tipo === 'habito' && misionHechaHoy(mision.id))
+
+  // Gemma (desde el backend) puede redactar el mensaje; si no hay backend, queda el de las reglas
+  useEffect(() => {
+    const ctrl = new AbortController()
+    setMensaje({ texto: mision.texto, redactadoPor: 'reglas' })
+    redactarMision(mision, hogar, ctrl.signal).then((m) => !ctrl.signal.aborted && setMensaje(m))
+    return () => ctrl.abort()
+  }, [mision, hogar])
+
+  function cumplir() {
+    marcarMisionHecha(mision.id)
+    setHecha(true)
+  }
+
+  const esHabito = mision.tipo === 'habito'
+  const idRazones = `razones-${mision.id}`
+
+  return (
+    <section
+      className={`hero-card mision ${hecha ? 'mision--hecha' : ''}`}
+      aria-labelledby="mision-title"
+      aria-describedby="mision-guia"
+    >
+      <span id="mision-guia" className="sr-only">Rikuy te guía</span>
+      <div className="mision__head">
+        <div className="mision__head-text">
+          <p className="hero-card__eyebrow">
+            <Sparkles aria-hidden="true" /> Tu misión de hoy
+          </p>
+          <h2 id="mision-title" className="hero-card__title mision__title">
+            {hecha ? '¡Misión cumplida!' : mision.titulo}
+          </h2>
+        </div>
+        <img className="mision__mascot" src={hecha ? MASCOTA.ok : POSE[mision.tipo]} alt="" aria-hidden="true" />
+      </div>
+
+      <p className="mision__bubble" aria-live="polite">
+        {hecha ? 'Gracias por cuidar tu casa. Mañana te doy otra misión.' : mensaje.texto}
+      </p>
+
+      <div className="mision__meta">
+        {!hecha && (
+          <span>
+            <Clock aria-hidden="true" /> {mision.minutos} min
+          </span>
+        )}
+        <span>
+          <CalendarClock aria-hidden="true" /> {proxima}
+        </span>
+      </div>
+
+      <div className="hero-card__progress mision__progress">
+        <div
+          className="progress"
+          role="progressbar"
+          aria-valuenow={limpios}
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-label="Ambientes limpios"
+        >
+          <span style={{ width: `${porcentaje}%` }} />
+        </div>
+        <span className="hero-card__count">
+          {limpios} de {total} ambientes limpios
+        </span>
+      </div>
+
+      {!hecha && (
+        <button type="button" className="btn btn--lime hero-card__btn" onClick={esHabito ? cumplir : onEmpezar}>
+          {esHabito ? <Check aria-hidden="true" /> : <Camera aria-hidden="true" />} {mision.cta}
+        </button>
+      )}
+
+      <button
+        type="button"
+        className={`mision__why ${porque ? 'mision__why--open' : ''}`}
+        aria-expanded={porque}
+        aria-controls={idRazones}
+        onClick={() => setPorque((v) => !v)}
+      >
+        ¿Por qué esta misión? <ChevronDown aria-hidden="true" />
+      </button>
+      {porque && (
+        <div id={idRazones} className="mision__razones">
+          <ul>
+            {mision.razones.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
+          <p className="mision__fuente">
+            {mensaje.redactadoPor === 'gemma'
+              ? 'Rikuy eligió la misión con reglas y Gemma redactó el mensaje.'
+              : MODO_MISION === 'backend'
+                ? 'Rikuy eligió la misión con reglas (Gemma no respondió, se usa el mensaje base).'
+                : 'Rikuy eligió la misión con reglas. Más adelante, Gemma redactará el mensaje.'}
+          </p>
+        </div>
+      )}
+    </section>
+  )
+}
+
 /** Calcula el texto de la próxima revisión. */
 function proximaRevision(ultima: string | null, cadaDias: number) {
   if (!ultima) return { texto: 'Aún no revisas tu casa', vencida: true }
@@ -270,9 +442,23 @@ function proximaRevision(ultima: string | null, cadaDias: number) {
 }
 
 /** Botón de usuario con menú (editar hogar, cerrar sesión). */
-function UserMenu({ onEditHome, onLogout }: { onEditHome: () => void; onLogout: () => void }) {
+function UserMenu({
+  onProfile,
+  onEditHome,
+  onLogout,
+}: {
+  onProfile: () => void
+  onEditHome: () => void
+  onLogout: () => void
+}) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+
+  // Botón atrás del celular: cierra el menú
+  useAtrasInterno(() => {
+    setOpen(false)
+    return true
+  }, open)
 
   useEffect(() => {
     if (!open) return
@@ -302,6 +488,9 @@ function UserMenu({ onEditHome, onLogout }: { onEditHome: () => void; onLogout: 
       </button>
       {open && (
         <div className="user-menu__list" role="menu">
+          <button type="button" role="menuitem" onClick={onProfile}>
+            <UserRound aria-hidden="true" /> Mi perfil
+          </button>
           <button type="button" role="menuitem" onClick={onEditHome}>
             <Settings aria-hidden="true" /> Editar mi hogar
           </button>

@@ -11,13 +11,18 @@ export type LoginData = {
 }
 
 type LoginProps = {
+  /** Correo recordado de la última vez */
+  emailInicial?: string
   onLogin: (data: LoginData) => Promise<void>
   onCreateAccount?: () => void
-  onForgotPassword?: () => void
+  /** Recibe el correo ya escrito, para no pedirlo de nuevo */
+  onForgotPassword?: (email: string) => void
+  /** Acceso al panel para promotores de salud */
+  onOpenPanel?: () => void
 }
 
-export default function Login({ onLogin, onCreateAccount, onForgotPassword }: LoginProps) {
-  const [email, setEmail] = useState('')
+export default function Login({ emailInicial = '', onLogin, onCreateAccount, onForgotPassword, onOpenPanel }: LoginProps) {
+  const [email, setEmail] = useState(emailInicial)
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(true)
   const [loading, setLoading] = useState(false)
@@ -82,7 +87,7 @@ export default function Login({ onLogin, onCreateAccount, onForgotPassword }: Lo
             <span className="check__box" aria-hidden="true" />
             Recordarme
           </label>
-          <button type="button" className="link" onClick={onForgotPassword}>
+          <button type="button" className="link" onClick={() => onForgotPassword?.(email.trim())}>
             ¿Olvidaste tu contraseña?
           </button>
         </div>
@@ -112,6 +117,12 @@ export default function Login({ onLogin, onCreateAccount, onForgotPassword }: Lo
         <button type="button" className="btn btn--outline" onClick={onCreateAccount}>
           <UserPlus aria-hidden="true" /> Crear una cuenta
         </button>
+
+        {onOpenPanel && (
+          <button type="button" className="link login__promoter" onClick={onOpenPanel}>
+            ¿Eres promotor de salud? Entra al panel comunitario
+          </button>
+        )}
       </form>
     </AuthLayout>
   )
