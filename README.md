@@ -51,6 +51,9 @@ docs/CONTRATO_PANEL.md         # Qué espera el frontend del backend (panel para
   pages/panel/ReportsChart.tsx # Gráfico de criaderos por semana
   pages/panel/Panel.css
   services/panel.ts            # Pide los datos del panel al backend (o modo demo)
+  pages/Profile.tsx            # Mi perfil: datos, hogar, avance, reiniciar y borrar datos
+  pages/Profile.css
+  components/ConfirmDialog.tsx # Ventana de confirmación accesible
   pages/FeverHelp.tsx          # ¿Alguien tiene fiebre? (signos de alarma, mapa, Línea 113)
   pages/FeverHelp.css
   data/signosAlarma.ts         # Signos de alarma del Minsa y datos de la Línea 113
@@ -218,3 +221,14 @@ textos cortados, botones con área táctil menor a 44 px y errores en consola. T
 3G lenta (400 kbps, 400 ms): el login aparece en ~3 s y antes se ve una pantalla de carga.
 
 Pendiente: probar en celulares reales (Android de gama baja y iPhone), con la cámara real y conexión real.
+
+## Mi perfil
+
+- Se abre desde el menú de usuario del Inicio ("Mi perfil").
+- Muestra nombre, correo, datos del hogar (con botón Editar), avance (ambientes limpios, racha,
+  última revisión, recordatorios) y opciones de cuenta.
+- **Reiniciar mi avance:** pide confirmación; vuelve los ambientes a "Sin revisar" y la racha a cero,
+  sin tocar los datos del hogar.
+- **Borrar mis datos de este dispositivo:** pide confirmación; borra hogar, avance, usuario y visitas
+  del navegador.
+- El nombre y el correo se guardan en el navegador (`rikuy:usuario`) mientras no haya backend.

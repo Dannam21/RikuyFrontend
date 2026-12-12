@@ -6,13 +6,16 @@ import Dashboard from './pages/Dashboard'
 import FeverHelp from './pages/FeverHelp'
 import Alerts from './pages/Alerts'
 import CommunityPanel from './pages/panel/CommunityPanel'
+import Profile, { type Usuario } from './pages/Profile'
 import Inspection from './pages/inspeccion/Inspection'
 import type { AmbienteId, Hogar, Progreso } from './types'
 
-type Screen = 'login' | 'register' | 'setup' | 'home' | 'fever' | 'inspection' | 'flood' | 'alerts' | 'panel'
+type Screen = 'login' | 'register' | 'setup' | 'home' | 'fever' | 'inspection' | 'flood' | 'alerts' | 'panel' | 'profile'
 
 const HOGAR_KEY = 'rikuy:hogar'
 const PROGRESO_KEY = 'rikuy:progreso'
+const USUARIO_KEY = 'rikuy:usuario'
+const VISITAS_KEY = 'rikuy:visitas'
 
 const PROGRESO_VACIO: Progreso = { estados: {}, pendientes: {}, ultimaRevision: null, racha: 0 }
 
@@ -38,7 +41,14 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>(() =>
     typeof window !== 'undefined' && window.location.hash === '#panel' ? 'panel' : 'login',
   )
-  const [nombre, setNombre] = useState('')
+  const [usuario, setUsuarioState] = useState<Usuario>(() => leer<Usuario>(USUARIO_KEY) ?? { nombre: '', email: '' })
+  const nombre = usuario.nombre
+  function setUsuario(u: Usuario) {
+    guardar(USUARIO_KEY, u)
+    setUsuarioState(u)
+  }
+  /** A dónde volver después de editar el hogar */
+  const [volverA, setVolverA] = useState<'home' | 'profile'>('home')
   // También si se escribe #panel en la dirección con la app ya abierta
   useEffect(() => {
     const onHash = () => {
@@ -61,7 +71,8 @@ export default function App() {
           // await updateProfile(cred.user, { displayName: name })
           await new Promise((r) => setTimeout(r, 700))
           console.log('Cuenta creada:', email)
-          setNombre(name)
+          setUsuario({ nombre: name, email })
+          setVolverA('home')
           setScreen('setup')
         }}
         onGoToLogin={() => setScreen('login')}
@@ -74,13 +85,14 @@ export default function App() {
       <HomeSetup
         nombre={nombre}
         inicial={hogar}
-        onExit={hogar ? () => setScreen('home') : undefined}
+        onExit={hogar ? () => setScreen(volverA) : undefined}
+        textoFinal={volverA === 'profile' ? 'Volver a mi perfil' : 'Ir al inicio'}
         onComplete={(h) => {
           // TODO: guardar en Firestore, por ejemplo:
           // await setDoc(doc(db, 'hogares', user.uid), h)
           guardar(HOGAR_KEY, h)
           setHogar(h)
-          setScreen('home')
+          setScreen(volverA)
         }}
       />
     )
@@ -145,6 +157,40 @@ export default function App() {
     return <FeverHelp distrito={hogar.distrito} onBack={() => setScreen('home')} />
   }
 
+  if (screen === 'profile' && hogar) {
+    return (
+      <Profile
+        usuario={usuario}
+        hogar={hogar}
+        progreso={progreso}
+        onBack={() => setScreen('home')}
+        onEditHome={() => {
+          setVolverA('profile')
+          setScreen('setup')
+        }}
+        onResetProgress={() => {
+          // TODO: reiniciar también en el backend
+          guardar(PROGRESO_KEY, PROGRESO_VACIO)
+          setProgreso(PROGRESO_VACIO)
+        }}
+        onDeleteData={() => {
+          for (const k of [HOGAR_KEY, PROGRESO_KEY, USUARIO_KEY, VISITAS_KEY]) {
+            try {
+              localStorage.removeItem(k)
+            } catch {
+              /* sin almacenamiento */
+            }
+          }
+          setHogar(null)
+          setProgreso(PROGRESO_VACIO)
+          setUsuarioState({ nombre: '', email: '' })
+          setScreen('login')
+        }}
+        onLogout={() => setScreen('login')}
+      />
+    )
+  }
+
   if (screen === 'home' && hogar) {
     return (
       <Dashboard
@@ -158,7 +204,11 @@ export default function App() {
         onFlooded={() => setScreen('flood')}
         onFever={() => setScreen('fever')}
         onAlerts={() => setScreen('alerts')}
-        onEditHome={() => setScreen('setup')}
+        onEditHome={() => {
+          setVolverA('home')
+          setScreen('setup')
+        }}
+        onProfile={() => setScreen('profile')}
         onLogout={() => setScreen('login')}
       />
     )
@@ -169,9 +219,12 @@ export default function App() {
       onLogin={async ({ email }) => {
         // TODO: Firebase
         // const cred = await signInWithEmailAndPassword(auth, email, password)
-        // setNombre(cred.user.displayName ?? '')
+        // setUsuario({ nombre: cred.user.displayName ?? '', email })
         await new Promise((r) => setTimeout(r, 700))
-        setNombre(email.split('@')[0])
+        // Mientras no haya backend: si ya se registró en este navegador, usamos su nombre
+        const mismo = usuario.email.toLowerCase() === email.toLowerCase()
+        setUsuario({ nombre: mismo && usuario.nombre ? usuario.nombre : email.split('@')[0], email })
+        setVolverA('home')
         // Si el hogar ya está configurado, va al inicio; si no, a configurarlo.
         setScreen(hogar ? 'home' : 'setup')
       }}

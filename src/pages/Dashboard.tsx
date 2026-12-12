@@ -44,6 +44,7 @@ type DashboardProps = {
   onFever: () => void
   onAlerts: () => void
   onEditHome: () => void
+  onProfile: () => void
   onLogout: () => void
 }
 
@@ -56,6 +57,7 @@ export default function Dashboard({
   onFever,
   onAlerts,
   onEditHome,
+  onProfile,
   onLogout,
 }: DashboardProps) {
   const [alertaActiva, setAlertaActiva] = useState(false)
@@ -116,7 +118,7 @@ export default function Dashboard({
               <Bell aria-hidden="true" />
               {alertaActiva && <span className="bell__dot" aria-hidden="true" />}
             </button>
-            <UserMenu onEditHome={onEditHome} onLogout={onLogout} />
+            <UserMenu onProfile={onProfile} onEditHome={onEditHome} onLogout={onLogout} />
           </div>
         </header>
 
@@ -300,7 +302,15 @@ function proximaRevision(ultima: string | null, cadaDias: number) {
 }
 
 /** Botón de usuario con menú (editar hogar, cerrar sesión). */
-function UserMenu({ onEditHome, onLogout }: { onEditHome: () => void; onLogout: () => void }) {
+function UserMenu({
+  onProfile,
+  onEditHome,
+  onLogout,
+}: {
+  onProfile: () => void
+  onEditHome: () => void
+  onLogout: () => void
+}) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -332,6 +342,9 @@ function UserMenu({ onEditHome, onLogout }: { onEditHome: () => void; onLogout: 
       </button>
       {open && (
         <div className="user-menu__list" role="menu">
+          <button type="button" role="menuitem" onClick={onProfile}>
+            <UserRound aria-hidden="true" /> Mi perfil
+          </button>
           <button type="button" role="menuitem" onClick={onEditHome}>
             <Settings aria-hidden="true" /> Editar mi hogar
           </button>

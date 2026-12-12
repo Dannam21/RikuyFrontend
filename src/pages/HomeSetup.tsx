@@ -49,9 +49,11 @@ type HomeSetupProps = {
   inicial?: Hogar | null
   onComplete: (hogar: Hogar) => void
   onExit?: () => void
+  /** Texto del botón final (por defecto "Ir al inicio") */
+  textoFinal?: string
 }
 
-export default function HomeSetup({ nombre, inicial, onComplete, onExit }: HomeSetupProps) {
+export default function HomeSetup({ nombre, inicial, onComplete, onExit, textoFinal = 'Ir al inicio' }: HomeSetupProps) {
   const [paso, setPaso] = useState(0)
   const [dir, setDir] = useState<'next' | 'prev'>('next')
   const [distrito, setDistrito] = useState<Distrito | null>(inicial?.distrito ?? null)
@@ -103,7 +105,7 @@ export default function HomeSetup({ nombre, inicial, onComplete, onExit }: HomeS
           <img className="setup-done__mascot" src={MASCOTA.ok} alt="" aria-hidden="true" />
 
           <button type="button" className="btn btn--lime" onClick={() => onComplete(hogar)}>
-            Ir al inicio <ArrowRight className="btn__arrow" aria-hidden="true" />
+            {textoFinal} <ArrowRight className="btn__arrow" aria-hidden="true" />
           </button>
           <button type="button" className="setup-done__edit" onClick={() => ir(2)}>
             Revisar mis datos
