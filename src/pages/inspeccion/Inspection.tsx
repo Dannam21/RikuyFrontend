@@ -18,6 +18,7 @@ import { MASCOTA } from '../../data/mascotas'
 import { prepararFoto, type FotoPreparada } from '../../utils/foto'
 import type { ResultadoAnalisis } from '../../services/analisis'
 import AnalysisStep from './AnalysisStep'
+import ActionPlanStep from './ActionPlanStep'
 import type { AmbienteId, EstadoAmbiente, Hogar, Progreso } from '../../types'
 import '../HomeSetup.css'
 import '../Dashboard.css'
@@ -32,7 +33,7 @@ const ESTADO_CHIP: Record<EstadoAmbiente, string | null> = {
   limpio: 'Limpio',
 }
 
-type Vista = 'elegir' | 'foto' | 'analisis' | 'plan'
+type Vista = 'elegir' | 'foto' | 'analisis' | 'plan' | 'verificacion'
 
 type InspectionProps = {
   hogar: Hogar
@@ -51,6 +52,7 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onExit }:
   const [procesando, setProcesando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [resultado, setResultado] = useState<ResultadoAnalisis | null>(null)
+  const [hechas, setHechas] = useState<string[]>([])
 
   const camaraRef = useRef<HTMLInputElement>(null)
   const galeriaRef = useRef<HTMLInputElement>(null)
@@ -63,11 +65,12 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onExit }:
   }, [foto])
 
   const amb = AMBIENTE_POR_ID[ambiente]
-  const paso = vista === 'plan' ? 2 : vista === 'analisis' ? 1 : 0
+  const paso = vista === 'verificacion' ? 3 : vista === 'plan' ? 2 : vista === 'analisis' ? 1 : 0
 
   function volver() {
     setError(null)
-    if (vista === 'plan') setVista('analisis')
+    if (vista === 'verificacion') setVista('plan')
+    else if (vista === 'plan') setVista('analisis')
     else if (vista === 'analisis') setVista('foto')
     else if (vista === 'foto') setVista('elegir')
     else onExit()
@@ -82,6 +85,7 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onExit }:
     try {
       setFoto(await prepararFoto(file))
       setResultado(null) // foto nueva: hay que analizarla de nuevo
+      setHechas([])
     } catch {
       setError('No pudimos leer esa imagen. Intenta con otra foto.')
     } finally {
@@ -93,11 +97,19 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onExit }:
     if (id !== ambiente) {
       setFoto(null)
       setResultado(null)
+      setHechas([])
     }
     setAmbiente(id)
   }
 
-  const titulo = vista === 'plan' ? 'Plan de acción' : vista === 'analisis' ? 'Análisis con IA' : 'Inspección guiada'
+  const titulo =
+    vista === 'verificacion'
+      ? 'Verificación'
+      : vista === 'plan'
+        ? 'Plan de acción'
+        : vista === 'analisis'
+          ? 'Análisis con IA'
+          : 'Inspección guiada'
 
   return (
     <main className="dash insp">
@@ -284,15 +296,26 @@ export default function Inspection({ hogar, progreso, ambienteInicial, onExit }:
           />
         )}
 
-        {/* ---------- 3. Plan de acción (siguiente versión) ---------- */}
-        {vista === 'plan' && (
-          <div key="plan" className="insp__view">
-            <MascotBubble img={MASCOTA.checklist}>Ahora veamos qué hacer.</MascotBubble>
+        {/* ---------- 3. Plan de acción ---------- */}
+        {vista === 'plan' && resultado && (
+          <ActionPlanStep
+            resultado={resultado}
+            ambiente={amb.nombre}
+            hechas={hechas}
+            onChange={setHechas}
+            onDone={() => setVista('verificacion')}
+          />
+        )}
+
+        {/* ---------- 4. Verificación (siguiente versión) ---------- */}
+        {vista === 'verificacion' && (
+          <div key="verificacion" className="insp__view">
+            <MascotBubble img={MASCOTA.ok}>¡Muy bien! Verifiquemos el resultado.</MascotBubble>
             <div className="insp-soon" role="status">
               <AlertTriangle aria-hidden="true" />
               <p>
-                <strong>Próxima versión:</strong> aquí aparecerá el plan de acción con las
-                recomendaciones del Minsa para {resultado?.hallazgos.length ?? 0} recipientes.
+                <strong>Próxima versión:</strong> aquí tomarás una nueva foto y la IA confirmará si el
+                problema se corrigió.
               </p>
             </div>
           </div>

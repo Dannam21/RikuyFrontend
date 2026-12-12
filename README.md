@@ -33,6 +33,8 @@ src/
   utils/foto.ts                # Reduce la foto y la deja lista para enviar a Gemma
   pages/inspeccion/AnalysisStep.tsx  # Paso 2: análisis, cajas sobre la foto y hallazgos
   services/analisis.ts         # Envía la foto al backend, valida la respuesta y modo demo
+  pages/inspeccion/ActionPlanStep.tsx  # Paso 3: plan de acción con checklist
+  data/acciones.ts             # Reglas para armar las tareas (tapar, lavar, voltear, eliminar)
 docs/CONTRATO_ANALISIS.md      # Qué envía el frontend y qué espera del backend
 .env.example                   # URL del backend de análisis
   pages/FeverHelp.tsx          # ¿Alguien tiene fiebre? (signos de alarma, mapa, Línea 113)
@@ -118,11 +120,11 @@ localStorage.setItem('rikuy:progreso', JSON.stringify({
 
 ## Ciclo de inspección
 
-Versión actual: **parte 2 de 4** (análisis con IA).
+Versión actual: **parte 3 de 4** (plan de acción).
 
 1. **Inspección guiada** ✅ — elegir ambiente y tomar o subir la foto.
 2. **Análisis con IA** ✅ — pantalla de análisis y resultados (con modo demo hasta que el backend esté listo).
-3. Plan de acción — pendiente.
+3. **Plan de acción** ✅ — una tarea por recipiente detectado, según el objeto y su estado.
 4. Verificación — pendiente.
 
 La foto se reduce a 1280 px y se convierte a JPEG (`utils/foto.ts`). El objeto resultante
@@ -139,3 +141,14 @@ lo que responda. El formato acordado está en `docs/CONTRATO_ANALISIS.md`.
   y reinicien `npm run dev`.
 
 Si el backend no manda cajas (`caja`), la pantalla igual muestra la lista numerada de hallazgos.
+
+## Plan de acción (paso 3 del ciclo)
+
+Las tareas se arman en el frontend con reglas simples (`src/data/acciones.ts`), sin volver a llamar al modelo:
+- Llantas → vaciar y guardar bajo techo (o eliminar).
+- Botellas, latas, cachivaches → eliminar.
+- Floreros y macetas → cambiar el agua y lavar.
+- Baldes, tinas, tanques → con agua: vaciar, escobillar y tapar; destapado: tapar o voltear; incierto: revisar de cerca.
+
+El orden va de lo más urgente (con agua) a lo menos (incierto). El botón "Listo" se activa cuando
+todas las tareas están marcadas. Revisen los textos con material oficial del Minsa antes de la demo.
