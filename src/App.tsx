@@ -3,9 +3,11 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import HomeSetup from './pages/HomeSetup'
 import Dashboard from './pages/Dashboard'
-import type { Hogar, Progreso } from './types'
+import FeverHelp from './pages/FeverHelp'
+import Inspection from './pages/inspeccion/Inspection'
+import type { AmbienteId, Hogar, Progreso } from './types'
 
-type Screen = 'login' | 'register' | 'setup' | 'home'
+type Screen = 'login' | 'register' | 'setup' | 'home' | 'fever' | 'inspection'
 
 const HOGAR_KEY = 'rikuy:hogar'
 const PROGRESO_KEY = 'rikuy:progreso'
@@ -34,6 +36,7 @@ export default function App() {
   const [nombre, setNombre] = useState('')
   const [hogar, setHogar] = useState<Hogar | null>(() => leer<Hogar>(HOGAR_KEY))
   const [progreso] = useState<Progreso>(() => leer<Progreso>(PROGRESO_KEY) ?? PROGRESO_VACIO)
+  const [ambienteInicial, setAmbienteInicial] = useState<AmbienteId | undefined>()
 
   if (screen === 'register') {
     return (
@@ -69,6 +72,21 @@ export default function App() {
     )
   }
 
+  if (screen === 'inspection' && hogar) {
+    return (
+      <Inspection
+        hogar={hogar}
+        progreso={progreso}
+        ambienteInicial={ambienteInicial}
+        onExit={() => setScreen('home')}
+      />
+    )
+  }
+
+  if (screen === 'fever' && hogar) {
+    return <FeverHelp distrito={hogar.distrito} onBack={() => setScreen('home')} />
+  }
+
   if (screen === 'home' && hogar) {
     return (
       <Dashboard
@@ -76,11 +94,11 @@ export default function App() {
         hogar={hogar}
         progreso={progreso}
         onStartInspection={(ambiente) => {
-          // TODO: abrir el ciclo de inspección (siguiente pantalla)
-          alert(`Próximamente: inspección${ambiente ? ` de ${ambiente}` : ''}`)
+          setAmbienteInicial(ambiente)
+          setScreen('inspection')
         }}
         onFlooded={() => alert('Próximamente: modo casa inundada')}
-        onFever={() => alert('Próximamente: signos de alarma y establecimiento más cercano')}
+        onFever={() => setScreen('fever')}
         onEditHome={() => setScreen('setup')}
         onLogout={() => setScreen('login')}
       />

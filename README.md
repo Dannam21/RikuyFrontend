@@ -26,6 +26,14 @@ src/
   pages/Dashboard.tsx          # Inicio: riesgo, revisar mi casa, ambientes, racha, accesos
   pages/Dashboard.css
   data/ambientes.ts            # Catálogo de ambientes (nombre, pista, ícono)
+  pages/inspeccion/Inspection.tsx  # Ciclo de inspección (parte 1: elegir ambiente y tomar la foto)
+  pages/inspeccion/Inspection.css
+  components/DotStepper.tsx    # Puntos de los 4 pasos del ciclo
+  data/mascotas.ts             # Poses de la mascota nueva (lupa, ok, duda, checklist)
+  utils/foto.ts                # Reduce la foto y la deja lista para enviar a Gemma
+  pages/FeverHelp.tsx          # ¿Alguien tiene fiebre? (signos de alarma, mapa, Línea 113)
+  pages/FeverHelp.css
+  data/signosAlarma.ts         # Signos de alarma del Minsa y datos de la Línea 113
   components/Stepper.tsx       # Indicador de pasos
   components/MascotBubble.tsx  # Mascota con globo de diálogo
   components/DistrictPicker.tsx # Buscador de distritos (teclado y búsqueda sin tildes)
@@ -94,3 +102,25 @@ localStorage.setItem('rikuy:progreso', JSON.stringify({
   racha: 2,
 }))
 ```
+
+## ¿Alguien tiene fiebre?
+
+- Los signos de alarma están en `src/data/signosAlarma.ts`, tomados de las páginas del Minsa en gob.pe.
+  Revísenlos contra la norma técnica vigente antes de la demo.
+- El mapa usa Google Maps embebido (sin clave de API): muestra "establecimiento de salud" en el
+  distrito de la familia o, si comparte su ubicación, cerca de ella. Google decide qué lugares
+  aparecen; más adelante se puede usar el registro oficial de establecimientos (RENIPRESS).
+- La ubicación del navegador solo funciona en `https://` o en `localhost`.
+
+## Ciclo de inspección
+
+Versión actual: **parte 1 de 4** (inspección guiada).
+
+1. **Inspección guiada** ✅ — elegir ambiente y tomar o subir la foto.
+2. Análisis con IA — pendiente (Gemma).
+3. Plan de acción — pendiente.
+4. Verificación — pendiente.
+
+La foto se reduce a 1280 px y se convierte a JPEG (`utils/foto.ts`). El objeto resultante
+incluye `base64`, que es lo que se enviará al modelo en la parte 2.
+En celular, "Toma una foto" abre la cámara trasera; en laptop abre el selector de archivos.

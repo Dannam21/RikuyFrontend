@@ -1,0 +1,414 @@
+/* =========================================================
+   Ciclo de inspección · Parte 1 (inspección guiada)
+   ========================================================= */
+
+.insp__wrap {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 18px 18px 0;
+}
+
+.insp__view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+  padding-top: 8px;
+  animation: entrarDerecha 0.3s ease both;
+}
+
+/* ---------- Puntos de pasos ---------- */
+.dots {
+  list-style: none;
+  display: flex;
+  justify-content: center;
+  margin: 16px 0 6px;
+  padding: 0;
+}
+.dots__item {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  flex: 0 1 60px;
+}
+.dots__item + .dots__item::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: calc(50% + 14px);
+  width: calc(100% - 28px);
+  height: 3px;
+  border-radius: 3px;
+  background: #dfe8dc;
+  transform: translateY(-50%);
+}
+.dots__item--done + .dots__item::before {
+  background: var(--lima);
+}
+.dots__dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #e6ece4;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #d8e2d5;
+  transition: background 0.25s, transform 0.25s;
+}
+.dots__dot svg {
+  width: 14px;
+  height: 14px;
+  color: #fff;
+}
+.dots__item--done .dots__dot {
+  width: 28px;
+  height: 28px;
+  background: var(--verde);
+  box-shadow: none;
+}
+.dots__item--current .dots__dot {
+  background: var(--verde);
+  box-shadow: 0 0 0 5px rgba(140, 198, 63, 0.3);
+  transform: scale(1.05);
+}
+
+/* ---------- Intro ---------- */
+.insp-intro {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.insp-intro__text {
+  flex: 1;
+  min-width: 0;
+}
+.insp-intro__title {
+  margin: 0;
+  font-size: clamp(1.6rem, 7vw, 2rem);
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--verde-texto);
+}
+.insp-intro__title .login__title-pill {
+  margin-top: 6px;
+  padding: 0 14px 3px;
+}
+.insp-intro__sub {
+  margin: 10px 0 0;
+  font-weight: 600;
+  color: #24452f;
+  line-height: 1.35;
+}
+.insp-intro__mascot {
+  width: 128px;
+  flex: none;
+  filter: drop-shadow(0 8px 14px rgba(31, 111, 48, 0.18));
+  animation: flotar 3.6s ease-in-out infinite;
+}
+
+.insp__label {
+  margin: 4px 2px 0;
+  font-weight: 800;
+  color: var(--verde-texto);
+}
+
+/* ---------- Lista de ambientes ---------- */
+.amb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.amb {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 2px solid transparent;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--sombra-suave);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.12s;
+}
+.amb:active {
+  transform: scale(0.99);
+}
+.amb:focus-visible {
+  outline: 3px solid rgba(140, 198, 63, 0.6);
+  outline-offset: 2px;
+}
+.amb--on {
+  border-color: var(--lima);
+  background: linear-gradient(90deg, #f1fae7, #fbfef8);
+}
+.amb__icon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 15px;
+  background: #e6f4da;
+  color: var(--verde);
+  flex: none;
+}
+.amb__icon svg {
+  width: 27px;
+  height: 27px;
+}
+.amb__body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.amb__name {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: var(--marron);
+}
+.amb__chip {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.amb__chip--limpio {
+  background: #e3f3d3;
+  color: var(--verde-oscuro);
+}
+.amb__chip--hallazgos {
+  background: #fff1d6;
+  color: #a35a00;
+}
+.amb__check {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 2px solid #d3ddd0;
+  background: #fff;
+  flex: none;
+}
+.amb--on .amb__check {
+  background: var(--verde);
+  border-color: var(--verde);
+  color: #fff;
+}
+.amb__check svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- Foto ---------- */
+.shot {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 26px;
+  aspect-ratio: 4 / 3;
+}
+.shot--empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  border: 2px dashed #b9d9a0;
+  background: linear-gradient(180deg, #f6fbf1, #edf6e5);
+  color: var(--verde-texto);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+.shot--empty:hover {
+  border-color: var(--lima);
+  background: #eef7e4;
+}
+.shot--empty:focus-visible {
+  outline: 3px solid rgba(140, 198, 63, 0.6);
+  outline-offset: 3px;
+}
+.shot__icon {
+  width: 56px;
+  height: 56px;
+  padding: 16px;
+  border-radius: 50%;
+  background: var(--verde);
+  color: #fff;
+  box-sizing: content-box;
+  box-shadow: 0 10px 22px rgba(46, 158, 68, 0.3);
+}
+.shot__title {
+  margin-top: 6px;
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+.shot__hint {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #5b5f5c;
+}
+.shot--photo {
+  background: #1d2a1f;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+}
+.shot--photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Esquinas de visor */
+.shot__corners {
+  position: absolute;
+  inset: 14px;
+  pointer-events: none;
+  --c: rgba(255, 255, 255, 0.95);
+  background:
+    linear-gradient(var(--c), var(--c)) top left / 34px 4px no-repeat,
+    linear-gradient(var(--c), var(--c)) top left / 4px 34px no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / 34px 4px no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / 4px 34px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / 34px 4px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / 4px 34px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / 34px 4px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / 4px 34px no-repeat;
+  border-radius: 10px;
+}
+.shot--empty .shot__corners {
+  --c: #8cc63f;
+}
+
+.shot__retake {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--verde-texto);
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+.shot__retake svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Consejos */
+.tips {
+  padding: 14px 18px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: var(--sombra-suave);
+}
+.tips__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-weight: 900;
+  color: var(--verde-texto);
+}
+.tips__title svg {
+  width: 20px;
+  height: 20px;
+  color: #e0a100;
+}
+.tips ul {
+  margin: 0;
+  padding-left: 22px;
+  font-weight: 600;
+  color: #4b524d;
+  line-height: 1.55;
+}
+
+/* Aviso "próxima versión" */
+.insp-soon {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #fff7e0;
+  color: #4d3d10;
+  font-weight: 600;
+}
+.insp-soon svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: #c27a00;
+}
+.insp-soon p {
+  margin: 0;
+}
+
+/* Botón principal desactivado */
+.insp .setup__footer .btn:disabled {
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .insp__view,
+  .insp-intro__mascot {
+    animation: none;
+  }
+}
+
+/* ---------- Laptop ---------- */
+@media (min-width: 960px) {
+  .insp .login__blob {
+    display: none;
+  }
+  .insp__wrap {
+    max-width: 640px;
+    padding-top: 32px;
+  }
+  .insp-intro__mascot {
+    width: 160px;
+  }
+  .amb-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* En el ciclo de inspección la mascota sí se muestra en laptop */
+  .insp .mascot-bubble__img {
+    display: block;
+  }
+  .insp .mascot-bubble {
+    min-height: 120px;
+  }
+  .insp .mascot-bubble__text::before {
+    display: block;
+  }
+  .insp .setup__footer {
+    background: transparent;
+  }
+  /* Que la foto y el botón entren en pantalla */
+  .insp .shot {
+    width: 100%;
+    max-width: calc(50dvh * 4 / 3);
+    margin-inline: auto;
+  }
+}
