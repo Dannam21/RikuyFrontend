@@ -45,6 +45,12 @@ function leer<T>(key: string): T | null {
   }
 }
 
+/** "danna.mendez@correo.com" → "Danna" (cuando no conocemos el nombre real) */
+function nombreDesdeCorreo(email: string) {
+  const primero = email.split('@')[0].split(/[._\-+\d]+/).find(Boolean) ?? ''
+  return primero.charAt(0).toUpperCase() + primero.slice(1).toLowerCase()
+}
+
 function guardar(key: string, valor: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(valor))
@@ -282,7 +288,7 @@ export default function App() {
         await new Promise((r) => setTimeout(r, 700))
         // Mientras no haya backend: si ya se registró en este navegador, usamos su nombre
         const mismo = usuario.email.toLowerCase() === email.toLowerCase()
-        setUsuario({ nombre: mismo && usuario.nombre ? usuario.nombre : email.split('@')[0], email })
+        setUsuario({ nombre: mismo && usuario.nombre ? usuario.nombre : nombreDesdeCorreo(email), email })
         guardarSesion(email, remember)
         setConSesion(true)
         setVolverTras('home')

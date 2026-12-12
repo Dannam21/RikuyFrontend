@@ -1,12 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  AlertTriangle,
   Bell,
   CalendarClock,
   Camera,
-  Check,
   ChevronRight,
-  CircleDashed,
   CloudRain,
   Flame,
   Info,
@@ -17,24 +14,18 @@ import {
   UserRound,
 } from 'lucide-react'
 import Logo from '../components/Logo'
-import { AMBIENTE_POR_ID } from '../data/ambientes'
+import CasaIlustrada from '../components/CasaIlustrada'
 import { FUENTE_RIESGO } from '../data/distritos'
 import { MASCOTA } from '../data/mascotas'
 import { esAlertaActiva, obtenerAlerta } from '../services/alertas'
 import { DIAS_ENTRE_REVISIONES } from '../utils/recordatorios'
 import { useAtrasInterno } from '../utils/navegacion'
 import './Alerts.css'
-import type { AmbienteId, EstadoAmbiente, Hogar, NivelRiesgo, Progreso } from '../types'
+import type { AmbienteId, Hogar, NivelRiesgo, Progreso } from '../types'
 import './HomeSetup.css'
 import './Dashboard.css'
 
 const RIESGO_LABEL: Record<NivelRiesgo, string> = { alto: 'ALTO', medio: 'MEDIO', bajo: 'BAJO' }
-
-const ESTADO_INFO: Record<EstadoAmbiente, { label: string; icon: typeof Check }> = {
-  pendiente: { label: 'Sin revisar', icon: CircleDashed },
-  hallazgos: { label: 'Con hallazgos', icon: AlertTriangle },
-  limpio: { label: 'Limpio', icon: Check },
-}
 
 type DashboardProps = {
   nombre: string
@@ -185,36 +176,13 @@ export default function Dashboard({
                 </button>
               </div>
 
-              <ul className="room-list">
-                {estados.map(({ id, estado, pendientes }) => {
-                  const amb = AMBIENTE_POR_ID[id]
-                  const Icon = amb.icon
-                  const Est = ESTADO_INFO[estado].icon
-                  return (
-                    <li key={id}>
-                      <button
-                        type="button"
-                        className={`room-row room-row--${estado}`}
-                        onClick={() => onStartInspection(id)}
-                      >
-                        <span className="room-row__icon">
-                          <Icon aria-hidden="true" />
-                        </span>
-                        <span className="room-row__body">
-                          <span className="room-row__name">{amb.nombre}</span>
-                          <span className="room-row__status">
-                            <Est aria-hidden="true" />
-                            {estado === 'hallazgos' && pendientes > 0
-                              ? `${pendientes} por corregir`
-                              : ESTADO_INFO[estado].label}
-                          </span>
-                        </span>
-                        <ChevronRight className="room-row__chev" aria-hidden="true" />
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
+              <p className="casa__hint">Toca un ambiente para revisarlo.</p>
+              <CasaIlustrada
+                ambientes={hogar.ambientes}
+                estados={progreso.estados}
+                pendientes={progreso.pendientes}
+                onSelect={(id) => onStartInspection(id)}
+              />
             </section>
           </div>
 

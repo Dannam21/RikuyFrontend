@@ -527,3 +527,157 @@
     top: 24px;
   }
 }
+
+/* =========================================================
+   Casa ilustrada e interactiva
+   ========================================================= */
+.casa__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 460px;
+  border-radius: 18px;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.casa__zona {
+  --fondo: #eef1ec;
+  --borde: #c9d3c5;
+  --icono: #8b958a;
+  --texto: #5e675d;
+  --badge: #9aa49a;
+}
+.casa__zona--hallazgos {
+  --fondo: #fff0d2;
+  --borde: #f0a93a;
+  --icono: #c26a00;
+  --texto: #8a4b00;
+  --badge: #e08a00;
+}
+.casa__zona--limpio {
+  --fondo: #dcf2cc;
+  --borde: #5fb33b;
+  --icono: #2e9e44;
+  --texto: #1f6f30;
+  --badge: #2e9e44;
+}
+.casa__fondo {
+  fill: var(--fondo);
+  stroke: var(--borde);
+  stroke-width: 1.5;
+  transition: fill 0.6s ease, stroke 0.6s ease;
+}
+.casa__icono {
+  color: var(--icono);
+  stroke: currentColor;
+  transition: color 0.6s ease;
+}
+.casa__nombre {
+  font-size: 9.5px;
+  font-weight: 900;
+  fill: var(--texto);
+  pointer-events: none;
+  transition: fill 0.6s ease;
+}
+.casa__badge circle {
+  fill: var(--badge);
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+.casa__badge text {
+  font-size: 9px;
+  font-weight: 900;
+  fill: #fff;
+}
+.casa__zona[role='button'] {
+  cursor: pointer;
+  outline: none;
+}
+.casa__zona[role='button']:hover .casa__fondo {
+  filter: brightness(0.97);
+  stroke-width: 2.5;
+}
+.casa__zona[role='button']:focus-visible .casa__fondo {
+  stroke: #17502a;
+  stroke-width: 3;
+}
+.casa__zona[role='button']:active .casa__fondo {
+  filter: brightness(0.93);
+}
+/* Los ambientes con hallazgos laten suavemente para llamar la atención */
+.casa__zona--hallazgos .casa__badge {
+  animation: latido 1.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.casa__fondo-off {
+  fill: #f1ece4;
+  stroke: #e2d9cc;
+  stroke-dasharray: 3 3;
+}
+.casa--limpia .casa__svg {
+  box-shadow: 0 0 0 3px #b7e398, 0 10px 30px rgba(46, 158, 68, 0.25);
+}
+.casa__brillo path {
+  animation: brillar 2.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.casa__brillo path:nth-child(2) { animation-delay: 0.6s; }
+.casa__brillo path:nth-child(3) { animation-delay: 1.2s; }
+
+.casa__leyenda {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  margin: 10px 0 0;
+  padding: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #4b524d;
+}
+.casa__leyenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.casa__punto {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  border: 1.5px solid;
+}
+.casa__punto--pendiente { background: #eef1ec; border-color: #c9d3c5; }
+.casa__punto--hallazgos { background: #fff0d2; border-color: #f0a93a; }
+.casa__punto--limpio { background: #dcf2cc; border-color: #5fb33b; }
+
+.casa__hint {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #6b706a;
+}
+
+@keyframes latido {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.18); }
+}
+@keyframes brillar {
+  0%, 100% { opacity: 0.2; transform: scale(0.7); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .casa__zona--hallazgos .casa__badge,
+  .casa__brillo path {
+    animation: none;
+  }
+  .casa__zona rect,
+  .casa__fondo,
+  .casa__icono,
+  .casa__nombre {
+    transition: none;
+  }
+}

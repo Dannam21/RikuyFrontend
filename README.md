@@ -23,6 +23,7 @@ src/
   data/distritos.ts            # ⚠️ Lista de distritos con riesgo DE EJEMPLO
   pages/HomeSetup.tsx          # Configuración del hogar (3 pasos + confirmación)
   pages/HomeSetup.css
+  components/CasaIlustrada.tsx # Casa en corte (SVG) que se pinta según el estado de cada ambiente
   pages/Dashboard.tsx          # Inicio: riesgo, revisar mi casa, ambientes, racha, accesos
   pages/Dashboard.css
   data/ambientes.ts            # Catálogo de ambientes (nombre, pista, ícono)
@@ -258,3 +259,13 @@ Con Firebase se reemplaza por `setPersistence(...)` y `onAuthStateChanged` (marc
 login), muestra "Te enviamos un enlace" y permite reenviar después de 30 segundos. Por seguridad, el
 mensaje no confirma si el correo tiene cuenta. El envío real se conecta en `App.tsx` con
 `sendPasswordResetEmail(auth, email)` de Firebase.
+
+## Casa ilustrada (Inicio)
+
+En "Mi casa" del Inicio, la lista de ambientes se reemplazó por una casa dibujada en corte
+(`components/CasaIlustrada.tsx`, SVG propio): azotea con tanque, baño, depósito, cocina, lavandería,
+cochera, patio y jardín.
+- Gris = sin revisar · ámbar = con hallazgos (con el número y una insignia que late) · verde = limpio (✓).
+- Tocar un ambiente abre su revisión. Los ambientes que la familia no tiene se ven apagados y no se pueden tocar.
+- Cuando toda la casa está limpia, se marca el borde y aparecen destellos.
+- Es accesible: cada ambiente es un botón con su nombre y estado para lectores de pantalla y teclado.
